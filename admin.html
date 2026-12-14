@@ -183,7 +183,7 @@ $("loadBtn").onclick=login;
 $("key").addEventListener("keydown",function(e){ if(e.key==="Enter") login(); });
 if($("key").value) login();
 
-function accMatches(page,a){ var re=PRESET[page]; return re ? re.test(a.name||"")||re.test(a.meta_name||"") : false; }
+function accMatches(page,a){ var re=PRESET[page]; if(!re || (a.status && a.status!=="ACTIVE")) return false; return re.test(a.name||"")||re.test(a.meta_name||""); }
 function drawForm(){
   $("brands").innerHTML=opts.pages.map(function(p,i){
     return '<div class="bx" data-i="'+i+'" data-p="'+esc(p)+'"><div class="h"><span class="check"></span>'+esc(title(p))+'</div><div class="acc">'+
