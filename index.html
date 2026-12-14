@@ -199,7 +199,19 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
 .gate{position:relative;z-index:1;min-height:100vh;display:grid;place-items:center;padding:20px}
 .gate .card{max-width:440px;padding:30px;text-align:center;animation:fadeUp .6s both}
 .gate h1{font-family:var(--f-display);font-weight:var(--display-w);font-size:32px;margin:10px 0 6px}
-.gate input{width:100%;margin:14px 0 10px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2)}
+.gate input{width:100%;box-sizing:border-box;margin:12px 0 0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-size:15px}
+.gate input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.gate form{margin-top:6px;text-align:left}
+.gate .pw{position:relative}
+.gate .pw input{padding-right:70px}
+.gate .pw button{all:unset;cursor:pointer;position:absolute;right:12px;top:50%;margin-top:6px;transform:translateY(-50%);font-size:12px;font-weight:700;color:var(--accent)}
+.gate .gerr{color:var(--bad);font-size:12.5px;min-height:18px;margin:8px 0 10px}
+.gate .glinks{margin-top:16px}
+.gate .glinks a{color:var(--accent);font-weight:600;font-size:13px}
+.gate .glinks #linkBox .btn{margin-top:10px}
+.gate .adm{font-size:12.5px}
+.logout{all:unset;cursor:pointer;font-size:12px;font-weight:600;color:var(--ink3);margin-top:6px}
+.logout:hover{color:var(--accent)}
 .btn{all:unset;cursor:pointer;background:var(--accent);color:var(--on-accent);padding:11px 18px;border-radius:12px;font-weight:700;text-align:center;transition:transform .2s,box-shadow .2s}
 .btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px var(--glow)}
 .menu-btn{display:none}
@@ -228,11 +240,21 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
   <div class="card">
     <div class="mono" style="margin:0 auto">AG</div>
     <h1>Client portal</h1>
-    <div class="muted">Open the portal link AdGenius sent you, or paste it here.</div>
-    <input id="gateInput" placeholder="Paste your portal link">
-    <div id="gateErr" style="color:var(--bad);font-size:12.5px;min-height:18px"></div>
-    <button class="btn" id="gateBtn" style="display:block">Open my dashboard</button>
-    <div class="muted" style="margin-top:18px;font-size:12.5px">No link yet? Message AdGenius and we'll send it.<br><a href="admin.html" style="color:var(--accent);font-weight:600">AdGenius team? Admin login →</a></div>
+    <div class="muted">Log in with the email and password AdGenius sent you.</div>
+    <form id="loginForm" autocomplete="on" novalidate>
+      <input id="email" type="email" name="email" autocomplete="username" placeholder="Email" inputmode="email">
+      <div class="pw"><input id="password" type="password" name="password" autocomplete="current-password" placeholder="Password"><button type="button" id="pwEye" aria-label="Show password">Show</button></div>
+      <div id="gateErr" class="gerr"></div>
+      <button class="btn" id="loginBtn" type="submit" style="display:block;width:100%;box-sizing:border-box">Log in</button>
+    </form>
+    <div class="glinks">
+      <a href="#" id="linkToggle">Have a portal link instead?</a>
+      <div id="linkBox" style="display:none">
+        <input id="gateInput" placeholder="Paste your portal link">
+        <button class="btn ghost" id="gateBtn" style="display:block;width:100%;box-sizing:border-box">Open with link</button>
+      </div>
+      <div class="muted" style="margin-top:14px;font-size:12.5px">Forgot your password or no login yet? Message AdGenius.<br><a href="admin.html" class="adm">AdGenius team? Admin login →</a></div>
+    </div>
   </div>
 </div>
 
@@ -256,6 +278,7 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
       <div class="themes"><div class="lab">Theme <span id="themeName">Cocoon</span></div><div class="sw" id="sw"></div></div>
       <div class="who"><b id="whoName">—</b><span>Sales from Monday · Ad spend from Meta</span></div>
       <div id="updated">—</div>
+      <button class="logout" id="logoutBtn" style="display:none">Log out</button>
       <div class="powered"><img src="adgenius-logo.png" alt=""><span>Powered by <b style="color:var(--ink)">AdGenius</b></span></div>
     </div>
   </aside>
@@ -430,12 +453,36 @@ window.addEventListener("hashchange",function(){
   $("gate").style.display="none"; $("app").style.display="grid"; $("notes").innerHTML="";
   go("dash"); setPreset("month");
 });
-function showGate(msg){ $("app").style.display="none"; $("gate").style.display="grid"; $("gateErr").textContent = msg||""; }
+function showGate(msg){
+  $("app").style.display="none"; $("gate").style.display="grid"; $("gateErr").textContent = msg||"";
+  var em=new URLSearchParams(location.search).get("email"); if(em && !$("email").value) $("email").value=em;
+  setTimeout(function(){ ($("email").value?$("password"):$("email")).focus(); },60);
+}
+var LOGIN_API = API+"/login";
+function openPortal(t){
+  try{ localStorage.setItem(LS,t); }catch(e){}
+  $("gate").style.display="none"; state.token=t; state.data=null; state.brand=-1; state.branch=-1; state.sort={}; state.selDay=null;
+  $("app").style.display="grid"; $("notes").innerHTML=""; go("dash"); setPreset("month");
+}
+$("loginForm").onsubmit=function(e){
+  e.preventDefault();
+  var em=$("email").value.trim(), pw=$("password").value;
+  if(!em||!pw){ $("gateErr").textContent="Enter your email and password."; return; }
+  $("gateErr").textContent=""; $("loginBtn").disabled=true; $("loginBtn").textContent="Logging in…";
+  fetch(LOGIN_API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({email:em,password:pw})})
+    .then(function(r){ return r.json().catch(function(){ return {error:"Login is not available right now. Please try again in a minute."}; }).then(function(j){ return {ok:r.ok,j:j}; }); })
+    .then(function(res){ if(!res.ok||!res.j.token){ $("gateErr").textContent=res.j.error||"Could not log in."; $("password").select(); return; } $("password").value=""; openPortal(res.j.token); })
+    .catch(function(){ $("gateErr").textContent="Could not reach the server. Check your internet and try again."; })
+    .then(function(){ $("loginBtn").disabled=false; $("loginBtn").textContent="Log in"; });
+};
+$("pwEye").onclick=function(){ var p=$("password"), show=p.type==="password"; p.type=show?"text":"password"; this.textContent=show?"Hide":"Show"; p.focus(); };
+$("linkToggle").onclick=function(e){ e.preventDefault(); var b=$("linkBox"), on=b.style.display==="none"; b.style.display=on?"block":"none"; if(on) $("gateInput").focus(); };
+function isLoginToken(t){ try{ var p=String(t||"").split(".")[0].replace(/-/g,"+").replace(/_/g,"/"); return !!JSON.parse(decodeURIComponent(escape(atob(p+"===".slice((p.length+3)%4))))).u; }catch(e){ return false; } }
+$("logoutBtn").onclick=function(){ try{ localStorage.removeItem(LS); }catch(e){} state.token=null; state.data=null; $("email").value=""; showGate("You are logged out."); };
 $("gateBtn").onclick=function(){
   var t = tokenFrom($("gateInput").value);
   if(!t){ var raw=$("gateInput").value.trim(); $("gateErr").textContent = /^[0-9a-f]{6,12}$/i.test(raw) ? "That's the link ID, not the link. Paste the full link (it starts with https://… and is long). AdGenius: use “Copy link” on the admin page." : "That doesn't look like a portal link. Paste the full link AdGenius sent you."; return; }
-  try{ localStorage.setItem(LS,t); }catch(e){}
-  $("gate").style.display="none"; state.token=t; $("app").style.display="grid"; moveNav(); setPreset("month");
+  openPortal(t);
 };
 
 // ---------- ranges ----------
@@ -507,6 +554,7 @@ function applyClient(){
   var saved=null; try{ saved=localStorage.getItem("agp_theme"); }catch(e){}
   if(!saved && c.theme && c.theme!==currentTheme()) setTheme(c.theme,false); else applyAccent();
   setupAdmin();
+  $("logoutBtn").style.display = isLoginToken(state.token) ? "inline-block" : "none";
   $("updated").textContent="Updated "+new Date(state.data.updated).toLocaleString("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 }
 // ---------- admin ----------

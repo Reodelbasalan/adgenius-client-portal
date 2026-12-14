@@ -75,6 +75,16 @@ tbody tr:hover td:first-child b{color:var(--accent)}
 .err{color:var(--bad);font-size:12.5px;min-height:18px;margin-top:8px}
 .ok{color:var(--good);font-weight:600}
 code{background:var(--panel2);border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:12px;font-family:var(--f-num)}
+.mode{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mode label{display:flex;gap:8px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--panel2);font-weight:600;font-size:13px;margin:0}
+.mode label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.cred{display:grid;grid-template-columns:110px 1fr auto;gap:8px 10px;align-items:center;margin-top:10px}
+.cred b{font-size:12.5px;color:var(--ink2)}
+.cred input{font-family:var(--f-num)}
+.st{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px}
+.st.on{background:var(--good-bg,#e6f4ec);color:var(--good)}
+.st.off{background:var(--bad-bg,#fbe9e7);color:var(--bad)}
+.editing{outline:2px solid var(--accent);outline-offset:4px;border-radius:12px}
 .locked{opacity:.45;pointer-events:none;filter:grayscale(.3);transition:opacity .3s}
 .tsw{display:flex;gap:8px;flex-wrap:wrap}
 .tsw label{all:unset;cursor:pointer;display:flex;gap:7px;align-items:center;padding:6px 10px 6px 6px;border:1px solid var(--line);border-radius:999px;font-size:12px;background:var(--panel2);transition:all .2s}
@@ -113,7 +123,10 @@ code{background:var(--panel2);border:1px solid var(--line);padding:1px 6px;borde
 
     <div class="card" style="--i:2">
       <h2><span class="step">2</span>Give a customer access</h2>
-      <div class="muted">They only see the brand(s) and branches you pick here. No account or password needed on their side.</div>
+      <div class="muted">They only see the brand(s) and branches you pick here.</div>
+      <label>How they open it</label>
+      <div class="mode" id="mode"><label><input type="radio" name="mode" value="login" checked> Email + password <span class="muted" style="font-weight:500">· recommended</span></label><label><input type="radio" name="mode" value="link"> Private link only</label></div>
+      <div class="row" id="emailRow"><div><label for="cemail">Their email (this is their username)</label><input type="email" id="cemail" placeholder="owner@clinic.com" autocomplete="off"></div></div>
       <div class="row">
         <div><label for="cname">Customer name (shown on their portal)</label><input type="text" id="cname" placeholder="e.g. Cosmetic Cocoon"></div>
         <div><label for="logo">Logo link (optional, https)</label><input type="url" id="logo" placeholder="https://…/logo.png"></div>
@@ -128,8 +141,15 @@ code{background:var(--panel2);border:1px solid var(--line);padding:1px 6px;borde
       <div class="row">
         <div style="flex:0 0 240px"><label for="exp">Access ends</label><select id="exp"><option value="0">Never</option><option value="30">After 30 days</option><option value="90">After 90 days</option><option value="365">After 1 year</option></select></div>
       </div>
-      <div style="margin-top:18px"><button class="btn" id="genBtn">Create access link</button></div>
+      <div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="genBtn">Create login</button><button class="btn ghost" id="cancelEdit" style="display:none">Cancel edit</button></div>
       <div class="err" id="genErr"></div>
+      <div class="out" id="outLogin">
+        <b id="outTitle">Login ready ✓</b> <span class="muted">The password is shown only now. Send it to the customer.</span>
+        <div class="cred"><b>Open</b><input type="text" id="lLink" readonly><button class="btn ghost small" data-c="lLink">Copy</button>
+          <b>Email</b><input type="text" id="lEmail" readonly><button class="btn ghost small" data-c="lEmail">Copy</button>
+          <b>Password</b><input type="text" id="lPass" readonly><button class="btn ghost small" data-c="lPass">Copy</button></div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="lMsg">Copy message for customer</button><a class="btn ghost small" id="lOpen" target="_blank" rel="noopener">Open their login page</a></div>
+      </div>
       <div class="out" id="out">
         <b>Access ready ✓</b> <span class="muted">Send this to the customer. Anyone with this link can see this brand's numbers.</span>
         <div class="row" style="margin-top:10px;align-items:center"><input type="text" id="link" readonly><div style="flex:0;display:flex;gap:6px"><button class="btn small" id="copyBtn">Copy link</button><button class="btn ghost small" id="msgBtn">Copy message</button><a class="btn ghost small" id="openBtn" target="_blank" rel="noopener">Preview</a></div></div>
@@ -137,8 +157,14 @@ code{background:var(--panel2);border:1px solid var(--line);padding:1px 6px;borde
     </div>
 
     <div class="card" style="--i:3">
-      <h2><span class="step">3</span>Customers with access</h2>
-      <div class="muted">Saved in this browser. To cut someone's access, copy their ID into <code>PORTAL_REVOKED</code> in Vercel (comma-separated) and redeploy.</div>
+      <h2><span class="step">3</span>Customer logins</h2>
+      <div class="muted">Kept on the private Monday board <b>AdGenius Client Portal Access</b>, so this list is the same on every device. Turn off = they can't log in and open sessions stop within a minute.</div>
+      <div id="logins" style="margin-top:10px"><div class="muted">Loading…</div></div>
+    </div>
+
+    <div class="card" style="--i:4">
+      <h2><span class="step">4</span>Private links <span class="muted" style="font-size:13px;font-weight:500">· older way</span></h2>
+      <div class="muted">Links made in this browser. To cut a link, copy its ID into <code>PORTAL_REVOKED</code> in Vercel (comma-separated) and redeploy, or give that customer an email login instead.</div>
       <div id="list" style="margin-top:10px"></div>
     </div>
   </div>
@@ -176,7 +202,7 @@ function login(){
     try{ localStorage.setItem("agp_admin_key",$("key").value.trim()); }catch(e){}
     opts=j; drawForm(); $("adminArea").classList.remove("locked");
     $("keyErr").innerHTML = j.mondayError ? "Monday: "+esc(j.mondayError) : '<span class="ok">Logged in ✓ '+j.pages.length+' brands on Monday · '+j.accounts.length+' Meta ad accounts</span>';
-    $("loadBtn").textContent="Logged in ✓";
+    $("loadBtn").textContent="Logged in ✓"; loadLogins();
   }).catch(function(e){ $("keyErr").textContent=e.message; $("loadBtn").textContent="Log in"; }).then(function(){ $("loadBtn").disabled=false; });
 }
 $("loadBtn").onclick=login;
@@ -212,20 +238,88 @@ $("fullBtn").onclick=function(){
   }).catch(function(e){ toast(e.message); }).then(function(){ $("fullBtn").textContent="Open full dashboard →"; });
 };
 
+function mode(){ return (document.querySelector('input[name=mode]:checked')||{}).value||"login"; }
+function genLabel(){ $("genBtn").textContent = editId ? "Save changes" : mode()==="login" ? "Create login" : "Create access link"; }
+$("mode").onchange=function(){ $("emailRow").style.display = mode()==="login" ? "" : "none"; genLabel(); };
+var editId=null, editExp=null;
+function formConfig(){
+  var segs=segsFrom(document.querySelectorAll(".bx.on"));
+  if(!segs.length) throw new Error("Pick at least one brand.");
+  var days=$("exp").value, th=(document.querySelector('input[name=th]:checked')||{}).value;
+  var x = days==="keep" ? (editExp||undefined) : Number(days) ? Date.now()+Number(days)*86400000 : undefined;
+  return { n:$("cname").value.trim()||title(segs[0].p), s:segs, b:[].map.call(document.querySelectorAll(".brx:checked"),function(x){return x.value;}), c:$("accent").value, t:th, l:$("logo").value.trim()||undefined, x:x };
+}
+function loginLink(email){ return PORTAL+"?email="+encodeURIComponent(email); }
+function showLogin(r,titleText){
+  $("outTitle").textContent=titleText; $("lLink").value=loginLink(r.email); $("lEmail").value=r.email; $("lPass").value=r.password; $("lOpen").href=loginLink(r.email);
+  $("lMsg").dataset.name=r.name||""; $("out").classList.remove("show"); $("outLogin").classList.remove("show"); void $("outLogin").offsetWidth; $("outLogin").classList.add("show");
+  $("outLogin").scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("outLogin").addEventListener("click",function(e){ var b=e.target.closest("[data-c]"); if(b) copy($(b.dataset.c).value,"Copied"); });
+$("lMsg").onclick=function(){ copy("Hi "+($("lMsg").dataset.name||"")+"! Here's your live performance dashboard from AdGenius. It shows your sales per branch and your ad spend, updated daily.\n\nOpen: "+$("lLink").value+"\nEmail: "+$("lEmail").value+"\nPassword: "+$("lPass").value+"\n\nPlease keep your password private. Tip: add the page to your phone's home screen.","Message copied"); };
+$("cancelEdit").onclick=function(){ endEdit(); };
+function endEdit(){ editId=null; editExp=null; $("cancelEdit").style.display="none"; $("genBtn").closest(".card").classList.remove("editing"); [].forEach.call(document.querySelectorAll('input[name=mode]'),function(r){r.disabled=false;}); $("cemail").disabled=false; var k=$("exp").querySelector('option[value=keep]'); if(k) k.remove(); genLabel(); }
 $("genBtn").onclick=function(){
   $("genErr").textContent="";
-  var segs=segsFrom(document.querySelectorAll(".bx.on"));
-  if(!segs.length){ $("genErr").textContent="Pick at least one brand."; return; }
-  var days=Number($("exp").value), th=(document.querySelector('input[name=th]:checked')||{}).value;
-  var cfg={ n:$("cname").value.trim()||title(segs[0].p), s:segs, b:[].map.call(document.querySelectorAll(".brx:checked"),function(x){return x.value;}), c:$("accent").value, t:th, l:$("logo").value.trim()||undefined, x:days?Date.now()+days*86400000:undefined };
+  var cfg; try{ cfg=formConfig(); }catch(e){ $("genErr").textContent=e.message; return; }
+  if(editId){
+    $("genBtn").disabled=true; $("genBtn").textContent="Saving…";
+    post({action:"loginUpdate",id:editId,config:cfg}).then(function(){ toast("Saved. Their portal shows the new access within a minute."); endEdit(); loadLogins(); })
+      .catch(function(e){ $("genErr").textContent=e.message; }).then(function(){ $("genBtn").disabled=false; genLabel(); });
+    return;
+  }
+  if(mode()==="login"){
+    var em=$("cemail").value.trim(); if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em)){ $("genErr").textContent="Enter the customer's email."; return; }
+    $("genBtn").disabled=true; $("genBtn").textContent="Creating…";
+    post({action:"loginCreate",email:em,config:cfg}).then(function(r){ showLogin(r,"Login ready ✓ "+r.name); toast("Login created for "+r.name); $("cemail").value=""; loadLogins(); })
+      .catch(function(e){ $("genErr").textContent=e.message; }).then(function(){ $("genBtn").disabled=false; genLabel(); });
+    return;
+  }
   $("genBtn").disabled=true; $("genBtn").textContent="Creating…";
   post({action:"sign",config:cfg}).then(function(j){
     var link=PORTAL+"#t="+j.token;
-    $("link").value=link; $("openBtn").href=link; $("out").classList.remove("show"); void $("out").offsetWidth; $("out").classList.add("show");
+    $("link").value=link; $("openBtn").href=link; $("outLogin").classList.remove("show"); $("out").classList.remove("show"); void $("out").offsetWidth; $("out").classList.add("show");
     save({id:j.config.id,name:j.config.n,brands:j.config.s.map(function(s){return s.p;}),branches:(j.config.b||[]).length,theme:j.config.t||"cocoon",link:link,created:new Date().toISOString(),exp:j.config.x||null});
     toast("Access created for "+j.config.n);
-  }).catch(function(e){ $("genErr").textContent=e.message; }).then(function(){ $("genBtn").disabled=false; $("genBtn").textContent="Create access link"; });
+  }).catch(function(e){ $("genErr").textContent=e.message; }).then(function(){ $("genBtn").disabled=false; genLabel(); });
 };
+// ---------- customer logins (Monday board) ----------
+var logins=[];
+function loadLogins(){
+  post({action:"logins"}).then(function(j){ logins=j.accounts||[]; drawLogins(); })
+    .catch(function(e){ $("logins").innerHTML='<div class="err">Could not load logins: '+esc(e.message)+'</div>'; });
+}
+function drawLogins(){
+  $("logins").innerHTML = logins.length ? '<table><thead><tr><th>Customer</th><th>Sees</th><th>Status</th><th>Last login</th><th></th></tr></thead><tbody>'+logins.map(function(a,i){
+    var st = a.ended ? '<span class="st off">Ended</span>' : a.active ? '<span class="st on">Active</span>' : '<span class="st off">Off</span>';
+    return '<tr><td><b>'+esc(a.name)+'</b><div class="muted">'+esc(a.email)+'</div>'+(a.exp?'<div class="muted">Ends '+new Date(a.exp).toLocaleDateString("en-PH")+'</div>':'')+'</td><td>'+a.brands.map(function(b){return '<span class="tag">'+esc(title(b))+'</span>';}).join("")+(a.branches?'<span class="tag">'+a.branches+' branch(es) only</span>':'<span class="tag">All branches</span>')+'</td><td>'+st+'</td><td class="muted">'+esc(a.last||"Never")+'</td><td style="white-space:nowrap;text-align:right">'+
+      '<button class="btn small" data-reset="'+i+'">Reset password</button> <button class="btn ghost small" data-edit="'+i+'">Edit access</button> <button class="btn ghost small" data-on="'+i+'">'+(a.active?"Turn off":"Turn on")+'</button> <button class="btn ghost small" data-copyl="'+i+'" title="Copy their login page link">Copy login link</button> <button class="btn ghost small" data-rm="'+i+'" title="Remove this login (archived on Monday)">✕</button></td></tr>';
+  }).join("")+'</tbody></table>' : '<div class="muted" style="padding:10px 0">No email logins yet. Create the first one above.</div>';
+}
+$("logins").onclick=function(e){
+  var b=e.target.closest("button"); if(!b) return; var a;
+  if(b.dataset.reset!==undefined){ a=logins[+b.dataset.reset]; if(!confirm("Make a new password for "+a.name+" ("+a.email+")? Their old password stops working and they are logged out.")) return;
+    b.disabled=true; post({action:"loginReset",id:a.id}).then(function(r){ showLogin(r,"New password ✓ "+r.name); loadLogins(); }).catch(function(e){ toast(e.message); }).then(function(){ b.disabled=false; }); }
+  if(b.dataset.on!==undefined){ a=logins[+b.dataset.on]; var on=!a.active; if(!on&&!confirm("Turn off "+a.name+"? They can't log in and open sessions stop within a minute.")) return;
+    b.disabled=true; post({action:"loginActive",id:a.id,on:on}).then(function(){ toast(a.name+(on?" turned on":" turned off")); loadLogins(); }).catch(function(e){ toast(e.message); b.disabled=false; }); }
+  if(b.dataset.copyl!==undefined){ a=logins[+b.dataset.copyl]; copy(loginLink(a.email),"Login link copied"); }
+  if(b.dataset.edit!==undefined){ startEdit(logins[+b.dataset.edit]); }
+  if(b.dataset.rm!==undefined){ a=logins[+b.dataset.rm]; if(!confirm("Remove the login of "+a.name+" ("+a.email+")? They can't log in anymore. The row is archived on Monday (you can restore it there).")) return;
+    b.disabled=true; post({action:"loginRemove",id:a.id}).then(function(){ toast(a.name+" removed"); loadLogins(); }).catch(function(e){ toast(e.message); b.disabled=false; }); }
+};
+function startEdit(a){
+  var c=a.config||{}; editId=a.id; editExp=c.x||null;
+  [].forEach.call(document.querySelectorAll(".bx"),function(bx){ var seg=(c.s||[]).filter(function(x){return x.p===bx.dataset.p;})[0]; bx.classList.toggle("on",!!seg);
+    [].forEach.call(bx.querySelectorAll(".ac"),function(ch){ ch.checked = seg ? seg.a.indexOf(ch.value)>=0 : ch.checked; }); });
+  drawBranches(); [].forEach.call(document.querySelectorAll(".brx"),function(ch){ ch.checked=(c.b||[]).indexOf(ch.value)>=0; });
+  $("cname").value=c.n||a.name; $("cname").dataset.touched="1"; $("logo").value=c.l||""; if(c.c) $("accent").value=c.c;
+  var r=document.querySelector('input[name=th][value="'+(c.t||"cocoon")+'"]'); if(r) r.checked=true;
+  document.querySelector('input[name=mode][value=login]').checked=true; $("emailRow").style.display=""; $("cemail").value=a.email; $("cemail").disabled=true;
+  [].forEach.call(document.querySelectorAll('input[name=mode]'),function(x){x.disabled=true;});
+  if(!$("exp").querySelector('option[value=keep]')) $("exp").insertAdjacentHTML("afterbegin",'<option value="keep">Keep current'+(c.x?' (ends '+new Date(c.x).toLocaleDateString("en-PH")+')':' (never)')+'</option>');
+  $("exp").value="keep"; $("cancelEdit").style.display=""; genLabel();
+  var card=$("genBtn").closest(".card"); card.classList.add("editing"); card.scrollIntoView({behavior:"smooth",block:"start"}); toast("Editing "+a.name+": change the access, then Save changes");
+}
 function message(name,link){ return "Hi "+name+"! Here's your live performance dashboard from AdGenius. It shows your sales per branch and your ad spend, updated daily:\n"+link+"\n\nPlease keep this link private."; }
 $("copyBtn").onclick=function(){ copy($("link").value,"Link copied"); };
 $("msgBtn").onclick=function(){ copy(message(list()[0]?list()[0].name:"",$("link").value),"Message copied"); };
