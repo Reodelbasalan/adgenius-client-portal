@@ -145,6 +145,9 @@ tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--accent);color:var(-
 tbody tr.sel td{background:var(--accent-soft)}
 tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent);color:var(--accent);font-weight:700}
 tbody tr.click{cursor:pointer}
+.brtag{margin-left:6px;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.kpi.hero .brtag{background:color-mix(in srgb,var(--hero-ink) 20%,transparent);color:var(--hero-ink)}
+.brsub{display:block;font-size:10px;font-weight:600;color:var(--ink3)}
 .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
 tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none;background:var(--panel2)}
 .tbl{overflow:auto;max-height:70vh;border-radius:0 0 18px 18px}
@@ -453,7 +456,7 @@ function setPreset(p){
 $("presets").onclick=function(e){ var b=e.target.closest("button"); if(b) setPreset(b.dataset.p); };
 $("applyCustom").onclick=function(){ var f=$("from").value, t=$("to").value; if(!f||!t) return; if(f>t){var s=f;f=t;t=s;} state.from=f; state.to=t; load(); };
 $("refresh").onclick=function(){ load(true); };
-$("brandSel").onchange=function(){ state.brand=Number(this.value); fillBranchSel(); render(); };
+$("brandSel").onchange=function(){ state.brand=Number(this.value); state.scoreBrand=false; fillBranchSel(); render(); };
 $("branchSel").onchange=function(){ state.branch=Number(this.value); render(); };
 $("nav").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; go(b.dataset.v); };
 function go(v){
@@ -654,9 +657,10 @@ function renderDash(C){
   else [].forEach.call(document.querySelectorAll("#v-dash .reveal"),function(e){ e.style.animation=""; });
   drawChart(C, state.anim);
   // branch ranking
-  var max=C.branches.reduce(function(m,b){return Math.max(m,b.g);},0);
-  $("branchRank").innerHTML = C.branches.length ? '<table><thead><tr><th>Branch</th><th>Gross</th><th></th><th>Bookings</th><th>Arrived</th><th>AOV</th><th>Share</th></tr></thead><tbody>'+
-    C.branches.map(function(b){ return '<tr class="click'+(state.branch===b.i?" sel":"")+'" data-br="'+b.i+'" title="Click to show only '+esc(b.name)+'"><td>'+esc(b.name)+'</td><td class="num">'+peso(b.g)+'</td><td><div class="bar"><i data-w="'+(max?b.g/max*100:0)+'"></i></div></td><td class="num">'+int(b.bk)+'</td><td class="num">'+int(b.ar)+'</td><td class="num">'+(b.pc?peso(b.g/b.pc):"—")+'</td><td class="num">'+(C.T.g?Math.round(b.g/C.T.g*100)+"%":"—")+'</td></tr>'; }).join("")+'</tbody></table>' : '<div class="empty">No sales on Monday for these dates yet.</div>';
+  var BL=brandBranchRows(C).list;
+  var max=BL.reduce(function(m,b){return Math.max(m,b.g);},0);
+  $("branchRank").innerHTML = BL.length ? '<table><thead><tr><th>Branch</th><th>Gross</th><th></th><th>Bookings</th><th>Arrived</th><th>AOV</th><th>Share</th></tr></thead><tbody>'+
+    BL.map(function(b){ return '<tr class="click'+(isSelRow(b)?" sel":"")+'" data-br="'+b.i+'" data-p="'+b.p+'" title="Click to show only '+esc(b.name)+'"><td>'+esc(b.name)+brandTag(b)+'</td><td class="num">'+peso(b.g)+'</td><td><div class="bar"><i data-w="'+(max?b.g/max*100:0)+'"></i></div></td><td class="num">'+int(b.bk)+'</td><td class="num">'+int(b.ar)+'</td><td class="num">'+(b.pc?peso(b.g/b.pc):"—")+'</td><td class="num">'+(C.T.g?Math.round(b.g/C.T.g*100)+"%":"—")+'</td></tr>'; }).join("")+'</tbody></table>' : '<div class="empty">No sales on Monday for these dates yet.</div>';
   growBars($("branchRank"));
   if(state.data.client.brands.length>1 && state.brand<0){
     $("sideTitle").textContent="Per brand"; $("sideHint").textContent="Click a brand to filter";
@@ -671,7 +675,7 @@ function renderDash(C){
 function growBars(root){ var bars=root.querySelectorAll(".bar>i"); requestAnimationFrame(function(){ requestAnimationFrame(function(){ [].forEach.call(bars,function(b){ b.style.width=b.dataset.w+"%"; }); }); }); }
 $("kpis").addEventListener("click",function(e){ var c=e.target.closest(".kpi"); if(!c) return; var k=c.dataset.k; if(METRICS[k].needSpend && !compute().spendOk) return; state.metric=k; [].forEach.call($("kpis").children,function(x){ var on=x.dataset.k===k; x.classList.toggle("sel",on); x.setAttribute("aria-pressed",on); }); drawChart(compute(),true); });
 $("kpis").addEventListener("keydown",function(e){ if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("kpi")){ e.preventDefault(); e.target.click(); } });
-$("branchRank").addEventListener("click",function(e){ var r=e.target.closest("tr[data-br]"); if(r) setBranch(Number(r.dataset.br)); });
+$("branchRank").addEventListener("click",function(e){ if(e.target.closest("th")) return; var r=e.target.closest("tr[data-br]"); if(r) pickBranch(r,false); });
 $("sideTbl").addEventListener("click",function(e){ var r=e.target.closest("tr[data-brand]"); if(!r) return; state.brand=Number(r.dataset.brand); $("brandSel").value=String(state.brand); fillBranchSel(); render(); });
 
 function niceMax(v){ if(v<=0) return 1; var p=Math.pow(10,Math.floor(Math.log10(v))); var n=v/p; var s=n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10; return s*p; }
@@ -732,23 +736,21 @@ $("csv").onclick=function(){
 };
 
 function renderBranches(C){
-  var T=C.T;
-  var cards = C.branches.map(function(b,i){ return '<div class="card kpi reveal'+(i===0?" hero":"")+(state.branch===b.i?" sel":"")+'" style="--i:'+i+'" data-br="'+b.i+'" tabindex="0" role="button" title="Click to show only '+esc(b.name)+'"><div class="l">'+(i===0?"🏆 ":"")+esc(b.name)+'</div><div class="v"><span data-n="'+b.g+'" data-f="peso">₱0</span></div><div class="s">'+int(b.bk)+' bookings · '+int(b.ar)+' arrived · AOV '+(b.pc?pesoK(b.g/b.pc):"—")+'</div></div>'; }).join("");
+  var T=C.T, BB=brandBranchRows(C), L=BB.list;
+  var cards = L.map(function(b,i){ return '<div class="card kpi reveal'+(i===0?" hero":"")+(isSelRow(b)?" sel":"")+'" style="--i:'+i+'" data-br="'+b.i+'" data-p="'+b.p+'" tabindex="0" role="button" title="Click to show only '+esc(b.name)+'"><div class="l">'+(i===0?"🏆 ":"")+esc(b.name)+brandTag(b)+'</div><div class="v"><span data-n="'+b.g+'" data-f="peso">₱0</span></div><div class="s">'+int(b.bk)+' bookings · '+int(b.ar)+' arrived · AOV '+(b.pc?pesoK(b.g/b.pc):"—")+'</div></div>'; }).join("");
   $("branchCards").innerHTML = cards || '<div class="card empty" style="grid-column:1/-1">No branch sales yet for these dates.</div>';
   countUp($("branchCards")); bindKpis($("branchCards"));
-  if(!C.branches.length){ $("heat").innerHTML=""; return; }
-  var max=0; C.branches.forEach(function(b){ Object.keys(b.days).forEach(function(k){ max=Math.max(max,b.days[k]); }); });
+  if(!L.length){ $("heat").innerHTML=""; renderScore(C,BB); return; }
+  var max=0; L.forEach(function(b){ Object.keys(b.days).forEach(function(k){ max=Math.max(max,b.days[k]); }); });
   var days=C.days.slice().reverse();
-  var h='<table class="heat"><thead><tr><th>Date</th>'+C.branches.map(function(b,j){return '<th data-c="'+j+'">'+esc(b.name)+'</th>';}).join("")+'<th>Total</th></tr></thead><tbody>';
-  h+=days.map(function(x){ return '<tr><td data-v="'+x.d+'">'+nice(x.d)+'</td>'+C.branches.map(function(b,j){ var v=b.days[x.d]||0; var a=max?v/max:0; return '<td class="c num" data-v="'+v+'" data-c="'+j+'" title="'+esc(b.name)+' · '+nice(x.d)+': '+peso(v)+'" style="background:'+(v?'color-mix(in srgb, var(--accent) '+Math.round(10+a*62)+'%, var(--panel))':'')+';color:'+(a>.55?'var(--on-accent)':'inherit')+'">'+(v?pesoK(v):'<span class="muted">·</span>')+'</td>'; }).join("")+'<td class="num"><b>'+(x.g?pesoK(x.g):"—")+'</b></td></tr>'; }).join("");
-  h+='</tbody><tfoot><tr><td>Total</td>'+C.branches.map(function(b){return '<td class="num">'+pesoK(b.g)+'</td>';}).join("")+'<td class="num">'+pesoK(T.g)+'</td></tr></tfoot></table>';
+  var h='<table class="heat"><thead><tr><th>Date</th>'+L.map(function(b,j){return '<th data-c="'+j+'">'+esc(b.name)+(state.data.client.brands.length>1?'<small class="brsub">'+esc(title(state.data.client.brands[b.p].page))+'</small>':'')+'</th>';}).join("")+'<th>Total</th></tr></thead><tbody>';
+  h+=days.map(function(x){ return '<tr><td data-v="'+x.d+'">'+nice(x.d)+'</td>'+L.map(function(b,j){ var v=b.days[x.d]||0; var a=max?v/max:0; return '<td class="c num" data-v="'+v+'" data-c="'+j+'" title="'+esc(b.name)+' · '+nice(x.d)+': '+peso(v)+'" style="background:'+(v?'color-mix(in srgb, var(--accent) '+Math.round(10+a*62)+'%, var(--panel))':'')+';color:'+(a>.55?'var(--on-accent)':'inherit')+'">'+(v?pesoK(v):'<span class="muted">·</span>')+'</td>'; }).join("")+'<td class="num"><b>'+(x.g?pesoK(x.g):"—")+'</b></td></tr>'; }).join("");
+  h+='</tbody><tfoot><tr><td>Total</td>'+L.map(function(b){return '<td class="num">'+pesoK(b.g)+'</td>';}).join("")+'<td class="num">'+pesoK(T.g)+'</td></tr></tfoot></table>';
   $("heat").innerHTML=h;
-  renderScore(C);
+  renderScore(C,BB);
 }
-function renderScore(C){
-  // one row per brand + branch: two brands can share a mall branch (e.g. SM Southmall)
-  var d=state.data, B=state.brand, R=state.branch, multi=d.client.brands.length>1;
-  var adName={}; (d.ads||[]).forEach(function(a){ adName[a.id]=a.name; });
+function brandBranchRows(C){
+  var d=state.data, B=state.brand, R=state.branch;
   var brandG={}, rows={};
   d.cells.forEach(function(c){
     if(B>=0&&c.p!==B) return;
@@ -758,16 +760,24 @@ function renderScore(C){
     var k=c.p+"|"+c.br, b=rows[k]||(rows[k]={p:c.p,i:c.br,name:d.branches[c.br],g:0,bk:0,ar:0,pc:0,ng:0,ni:0,days:{}});
     b.g+=c.g; b.bk+=c.bk; b.ar+=c.ar; b.pc+=c.pc; b.ng+=(c.ng||0); b.ni+=(c.ni||0); b.days[c.d]=(b.days[c.d]||0)+c.g;
   });
+  var list=Object.keys(rows).map(function(k){ return rows[k]; }).sort(function(a,b){ return b.g-a.g; });
+  return { rows:rows, list:list, brandG:brandG };
+}
+function isSelRow(b){ return state.branch===b.i && (state.data.client.brands.length<2 || state.brand===b.p); }
+function brandTag(b){ return state.data.client.brands.length>1 ? '<span class="brtag">'+esc(title(state.data.client.brands[b.p].page))+'</span>' : ''; }
+function renderScore(C, BB){
+  var d=state.data, multi=d.client.brands.length>1;
+  var adName={}; (d.ads||[]).forEach(function(a){ adName[a.id]=a.name; });
+  BB=BB||brandBranchRows(C); var rows=BB.rows, brandG=BB.brandG, list=BB.list;
   var top={};
   d.adSales.forEach(function(a){ var k=a.p+"|"+a.br; if(!rows[k]) return; var t=top[k]; if(!t||a.g>t.g) top[k]={ad:a.ad,g:a.g,bk:a.bk}; });
-  var list=Object.keys(rows).map(function(k){ return rows[k]; }).sort(function(a,b){ return b.g-a.g; });
   var nDays=C.days.length||1;
   var html=list.map(function(b,rank){
     var k=b.p+"|"+b.i, share=brandG[b.p]?b.g/brandG[b.p]:0, show=b.bk?b.ar/b.bk:0, tag=b.g?(b.g-b.ng)/b.g:0;
     var best=null; Object.keys(b.days).forEach(function(x){ if(!best||b.days[x]>b.days[best]) best=x; });
     var t=top[k], tn=t?(adName[t.ad]||("Ad "+t.ad)):"";
     var tagCls=tag>=.7?"good":tag>=.4?"warn":"bad";
-    var sel=state.branch===b.i&&(!multi||state.brand===b.p);
+    var sel=isSelRow(b);
     return '<tr class="click'+(sel?" sel":"")+'" data-br="'+b.i+'" data-p="'+b.p+'" title="Open '+esc(b.name)+' dashboard">'+
       '<td class="num" data-v="'+(rank+1)+'">'+(rank===0?"🏆":rank+1)+'</td>'+
       '<td><b>'+esc(b.name)+'</b>'+(multi?'<div class="muted" style="font-size:11.5px">'+esc(title(d.client.brands[b.p].page))+'</div>':'')+'</td>'+
@@ -785,14 +795,16 @@ function renderScore(C){
   $("scoreTbl").innerHTML = html ? '<table><thead><tr><th>#</th><th>Branch</th><th>Gross</th><th>Share of brand</th><th>Per day</th><th>Bookings</th><th>Arrived</th><th>Show-up</th><th>AOV</th><th>With AD ID</th><th>Top ad (by sales)</th><th>Best day</th></tr></thead><tbody>'+html+'</tbody></table>' : '<div class="empty">No branch sales yet for these dates.</div>';
   $("scoreHint").textContent = state.branch>=0 ? "Showing one branch · click it again to see all branches" : "Click a branch to open its own dashboard · click a column to sort";
 }
-$("scoreTbl").addEventListener("click",function(e){
-  if(e.target.closest("th")) return; var r=e.target.closest("tr[data-br]"); if(!r) return;
-  var i=Number(r.dataset.br), p=Number(r.dataset.p), multi=state.data.client.brands.length>1;
-  if(r.classList.contains("sel")){ if(multi&&state.scoreBrand){ state.brand=-1; $("brandSel").value="-1"; fillBranchSel(); state.scoreBrand=false; } state.branch=-1; $("branchSel").value="-1"; state.anim=true; render(); return; }
+// pick a brand + branch from a card or scorecard row; clicking the picked one again clears it
+function pickBranch(el, openDash){
+  var i=Number(el.dataset.br), p=Number(el.dataset.p), multi=state.data.client.brands.length>1;
+  if(el.classList.contains("sel")){ if(multi&&state.scoreBrand){ state.brand=-1; $("brandSel").value="-1"; fillBranchSel(); state.scoreBrand=false; } state.branch=-1; $("branchSel").value="-1"; state.anim=true; render(); return; }
   if(multi&&state.brand!==p){ state.brand=p; state.scoreBrand=true; $("brandSel").value=String(p); fillBranchSel(); }
-  state.branch=i; $("branchSel").value=String(i); state.anim=true; go("dash");
-});
-$("branchCards").addEventListener("click",function(e){ var c=e.target.closest("[data-br]"); if(c) setBranch(Number(c.dataset.br)); });
+  state.branch=i; $("branchSel").value=String(i); state.anim=true;
+  if(openDash) go("dash"); else render();
+}
+$("scoreTbl").addEventListener("click",function(e){ if(e.target.closest("th")) return; var r=e.target.closest("tr[data-br]"); if(r) pickBranch(r,true); });
+$("branchCards").addEventListener("click",function(e){ var c=e.target.closest("[data-br]"); if(c) pickBranch(c,false); });
 $("heat").addEventListener("mouseover",function(e){ var c=e.target.closest("[data-c]"); var col=c?c.dataset.c:null; [].forEach.call($("heat").querySelectorAll("th[data-c]"),function(th){ th.style.color = th.dataset.c===col ? "var(--accent)" : ""; }); });
 $("heat").addEventListener("mouseleave",function(){ [].forEach.call($("heat").querySelectorAll("th[data-c]"),function(th){ th.style.color=""; }); });
 
