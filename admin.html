@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal admin · AdGenius</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F7F1EA;--panel:#FFFDFB;--panel2:#FBF5EF;--line:#EADFD4;--line2:#F1E8DF;--ink:#2E1F1A;--ink2:#6E5A50;--ink3:#9B877C;--accent:#B4573F;--accent-soft:#F3E1D8;--accent-ink:#8E3F2C;--good:#1E7F4F;--bad:#B4322A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 80px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+header img{width:44px;height:44px;border-radius:10px}
+h1{margin:0;font:700 32px/1 "Cormorant Garamond",serif}
+h2{margin:0 0 4px;font:700 22px "Cormorant Garamond",serif}
+.muted{color:var(--ink3);font-size:12.5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 8px 24px rgba(60,30,20,.05)}
+label{display:block;font-weight:600;font-size:12.5px;color:var(--ink2);margin:14px 0 6px}
+input[type=text],input[type=password],input[type=url],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}
+.btn{all:unset;cursor:pointer;background:var(--accent);color:#fff;padding:10px 16px;border-radius:11px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:6px 10px;font-size:12.5px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:default}
+.brands{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.bx{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel2)}
+.bx.on{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px var(--accent-soft)}
+.bx .h{display:flex;gap:8px;align-items:center;font-weight:700}
+.acc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;background:#fff;cursor:pointer;user-select:none}
+.chip input{margin:0}
+.chip.dis{opacity:.55}
+.out{display:none;margin-top:14px;padding:14px;border-radius:14px;background:var(--accent-soft)}
+.out.show{display:block}
+.out input{font-size:12px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px 8px;border-bottom:1px solid var(--line2);text-align:left;font-size:13px;vertical-align:top}
+th{font-size:11.5px;color:var(--ink3)}
+.err{color:var(--bad);font-size:12.5px;min-height:18px;margin-top:8px}
+.ok{color:var(--good)}
+code{background:var(--panel2);padding:1px 5px;border-radius:5px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="adgenius-logo.png" alt=""><div><h1>Client portal admin</h1><div class="muted">Add a client, pick their brand and branches, send them their link. No database: the link itself carries their access.</div></div></header>
+
+  <div class="card">
+    <h2>1 · Admin key</h2>
+    <div class="muted">The last part of the Ad-Klaro MCP link (…/api/mcp/<b>THIS-PART</b>). It stays in this browser only.</div>
+    <div class="row" style="align-items:flex-end">
+      <div><label for="key">Admin key</label><input type="password" id="key" autocomplete="off" placeholder="Paste admin key"></div>
+      <div style="flex:0"><button class="btn" id="loadBtn">Load brands &amp; ad accounts</button></div>
+    </div>
+    <div class="err" id="keyErr"></div>
+  </div>
+
+  <div class="card" id="formCard" style="display:none">
+    <h2>2 · New client</h2>
+    <div class="row">
+      <div><label for="cname">Client name (shown on their portal)</label><input type="text" id="cname" placeholder="e.g. Cosmetic Cocoon"></div>
+      <div style="flex:0 0 140px"><label for="accent">Brand color</label><input type="color" id="accent" value="#B4573F" style="width:100%;height:42px;border:1px solid var(--line);border-radius:11px;background:#fff"></div>
+      <div><label for="logo">Logo link (optional, https)</label><input type="url" id="logo" placeholder="https://…/logo.png"></div>
+    </div>
+    <label>Brands they can see <span class="muted">(Monday “Page”) and the Meta ad accounts that pay for each</span></label>
+    <div class="brands" id="brands"></div>
+    <div style="margin-top:8px"><button class="btn ghost small" id="allBtn">Select all brands (AdGenius full view)</button></div>
+    <label>Branch lock <span class="muted">(optional: leave empty to show every branch of the brand)</span></label>
+    <div class="acc" id="branches"></div>
+    <div class="row">
+      <div style="flex:0 0 240px"><label for="exp">Link expiry</label><select id="exp"><option value="0">Never</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option></select></div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="genBtn">Create client link</button></div>
+    <div class="err" id="genErr"></div>
+    <div class="out" id="out">
+      <b>Link ready.</b> <span class="muted">Send it to the client. Anyone with this link sees this brand's numbers.</span>
+      <div class="row" style="margin-top:8px;align-items:center"><input type="text" id="link" readonly><div style="flex:0;display:flex;gap:6px"><button class="btn small" id="copyBtn">Copy</button><a class="btn ghost small" id="openBtn" target="_blank" rel="noopener">Open</a></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Clients</h2>
+    <div class="muted">Saved in this browser. To turn a link off, add its ID to <code>PORTAL_REVOKED</code> in Vercel (comma-separated) and redeploy.</div>
+    <div id="list" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+var API="https://ad-klaro.vercel.app/api/portal/admin";
+var PORTAL=location.href.replace(/admin\.html.*$/,"").replace(/[#?].*$/,"");
+var $=function(id){return document.getElementById(id);};
+var opts=null;
+// default page -> ad accounts (by account name keywords)
+var PRESET={"COSMETIC COCOON":/cocoon|cc dasma|cc southmall/i,"AVINICHI":/avinic/i,"LA ROSE":/^(larose|la rose message|larose lead gen)/i,"LAROSE CEBU":/cebu/i,"RELIVE":/relive/i};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function title(s){return String(s).toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase();});}
+try{ $("key").value=localStorage.getItem("agp_admin_key")||""; }catch(e){}
+
+function post(body){
+  body.key=$("key").value.trim();
+  return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){ if(!r.ok) throw new Error(j.error||"Request failed"); return j; });});
+}
+$("loadBtn").onclick=function(){
+  $("keyErr").textContent=""; $("loadBtn").disabled=true; $("loadBtn").textContent="Loading…";
+  post({action:"options"}).then(function(j){
+    try{ localStorage.setItem("agp_admin_key",$("key").value.trim()); }catch(e){}
+    opts=j; drawForm();
+    $("formCard").style.display="block";
+    if(j.mondayError) $("keyErr").textContent="Monday: "+j.mondayError;
+    else { $("keyErr").innerHTML='<span class="ok">Connected ✓ '+j.pages.length+' brands from Monday, '+j.accounts.length+' Meta ad accounts.</span>'; }
+  }).catch(function(e){ $("keyErr").textContent=e.message; }).then(function(){ $("loadBtn").disabled=false; $("loadBtn").textContent="Load brands & ad accounts"; });
+};
+
+function accMatches(page,a){ var re=PRESET[page]; return re ? re.test(a.name||"")||re.test(a.meta_name||"") : false; }
+function drawForm(){
+  $("brands").innerHTML=opts.pages.map(function(p,i){
+    return '<div class="bx" data-i="'+i+'"><div class="h"><input type="checkbox" class="pg" id="pg'+i+'" value="'+esc(p)+'"><label for="pg'+i+'" style="margin:0;font-size:14px;color:var(--ink)">'+esc(title(p))+'</label></div><div class="acc">'+
+      opts.accounts.map(function(a,k){ return '<label class="chip'+(a.status&&a.status!=="ACTIVE"?" dis":"")+'"><input type="checkbox" class="ac" data-p="'+i+'" value="'+esc(a.id)+'"'+(accMatches(p,a)?" checked":"")+'>'+esc(a.name)+(a.status&&a.status!=="ACTIVE"?" ("+esc(String(a.status).toLowerCase())+")":"")+'</label>'; }).join("")+'</div></div>';
+  }).join("") || '<div class="muted">No brands found on Monday.</div>';
+  $("brands").onchange=function(e){ if(e.target.classList.contains("pg")){ e.target.closest(".bx").classList.toggle("on",e.target.checked); drawBranches(); if(!$("cname").value){ var on=selPages(); if(on.length===1) $("cname").value=title(on[0]); } } };
+  drawBranches();
+}
+function selPages(){ return [].map.call(document.querySelectorAll(".pg:checked"),function(x){return x.value;}); }
+function drawBranches(){
+  var pages=selPages();
+  var list=opts.branches.filter(function(b){ return !pages.length || b.pages.some(function(p){return pages.indexOf(p)>=0;}); });
+  $("branches").innerHTML=list.map(function(b,i){ return '<label class="chip"><input type="checkbox" class="brx" value="'+esc(b.key)+'">'+esc(b.name)+'</label>'; }).join("") || '<span class="muted">Pick a brand first.</span>';
+}
+$("allBtn").onclick=function(){ [].forEach.call(document.querySelectorAll(".pg"),function(x){ x.checked=true; x.closest(".bx").classList.add("on"); }); drawBranches(); if(!$("cname").value) $("cname").value="AdGenius · All clients"; };
+
+$("genBtn").onclick=function(){
+  $("genErr").textContent="";
+  var segs=[].map.call(document.querySelectorAll(".pg:checked"),function(x){
+    var i=x.closest(".bx").dataset.i;
+    return { p:x.value, a:[].map.call(document.querySelectorAll('.ac[data-p="'+i+'"]:checked'),function(c){return c.value;}) };
+  });
+  if(!segs.length){ $("genErr").textContent="Pick at least one brand."; return; }
+  var days=Number($("exp").value);
+  var cfg={ n:$("cname").value.trim()||title(segs[0].p), s:segs, b:[].map.call(document.querySelectorAll(".brx:checked"),function(x){return x.value;}), c:$("accent").value, l:$("logo").value.trim()||undefined, x:days?Date.now()+days*86400000:undefined };
+  $("genBtn").disabled=true;
+  post({action:"sign",config:cfg}).then(function(j){
+    var link=PORTAL+"#t="+j.token;
+    $("link").value=link; $("openBtn").href=link; $("out").classList.add("show");
+    save({id:j.config.id,name:j.config.n,brands:j.config.s.map(function(s){return s.p;}),branches:(j.config.b||[]).length,link:link,created:new Date().toISOString(),exp:j.config.x||null});
+  }).catch(function(e){ $("genErr").textContent=e.message; }).then(function(){ $("genBtn").disabled=false; });
+};
+$("copyBtn").onclick=function(){ copy($("link").value,$("copyBtn")); };
+function copy(t,btn){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){ var i=document.createElement("textarea"); i.value=t; document.body.appendChild(i); i.select(); document.execCommand("copy"); i.remove(); }).then(function(){ if(btn){ var o=btn.textContent; btn.textContent="Copied ✓"; setTimeout(function(){btn.textContent=o;},1400);} }); }
+
+function list(){ try{ return JSON.parse(localStorage.getItem("agp_clients")||"[]"); }catch(e){ return []; } }
+function save(c){ var l=list().filter(function(x){return x.id!==c.id;}); l.unshift(c); try{ localStorage.setItem("agp_clients",JSON.stringify(l)); }catch(e){} drawList(); }
+function drawList(){
+  var l=list();
+  $("list").innerHTML = l.length ? '<table><thead><tr><th>Client</th><th>Brands</th><th>Created</th><th>ID</th><th></th></tr></thead><tbody>'+l.map(function(c,i){
+    return '<tr><td><b>'+esc(c.name)+'</b>'+(c.branches?'<div class="muted">'+c.branches+' branch(es) only</div>':'')+(c.exp?'<div class="muted">Expires '+new Date(c.exp).toLocaleDateString("en-PH")+'</div>':'')+'</td><td>'+c.brands.map(function(b){return esc(title(b));}).join(", ")+'</td><td class="muted">'+new Date(c.created).toLocaleDateString("en-PH")+'</td><td><code>'+esc(c.id)+'</code></td><td style="white-space:nowrap"><button class="btn small" data-copy="'+i+'">Copy link</button> <a class="btn ghost small" href="'+esc(c.link)+'" target="_blank" rel="noopener">Open</a> <button class="btn ghost small" data-del="'+i+'" title="Remove from this list">✕</button></td></tr>';
+  }).join("")+'</tbody></table>' : '<div class="muted" style="padding:10px 0">No clients yet.</div>';
+}
+$("list").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; var l=list();
+  if(b.dataset.copy!==undefined) copy(l[+b.dataset.copy].link,b);
+  if(b.dataset.del!==undefined && confirm("Remove "+l[+b.dataset.del].name+" from this list? (The link keeps working unless you revoke its ID.)")){ l.splice(+b.dataset.del,1); try{ localStorage.setItem("agp_clients",JSON.stringify(l)); }catch(e){} drawList(); } };
+drawList();
+})();
+</script>
+</body>
+</html>
