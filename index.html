@@ -433,7 +433,7 @@ window.addEventListener("hashchange",function(){
 function showGate(msg){ $("app").style.display="none"; $("gate").style.display="grid"; $("gateErr").textContent = msg||""; }
 $("gateBtn").onclick=function(){
   var t = tokenFrom($("gateInput").value);
-  if(!t){ $("gateErr").textContent="That doesn't look like a portal link."; return; }
+  if(!t){ var raw=$("gateInput").value.trim(); $("gateErr").textContent = /^[0-9a-f]{6,12}$/i.test(raw) ? "That's the link ID, not the link. Paste the full link (it starts with https://… and is long). AdGenius: use “Copy link” on the admin page." : "That doesn't look like a portal link. Paste the full link AdGenius sent you."; return; }
   try{ localStorage.setItem(LS,t); }catch(e){}
   $("gate").style.display="none"; state.token=t; $("app").style.display="grid"; moveNav(); setPreset("month");
 };
