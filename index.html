@@ -467,7 +467,7 @@ function load(force){
   $("rangeLabel").textContent = (state.from===state.to? nice(state.from) : nice(state.from)+" – "+nice(state.to)) + " · loading…";
   if(!state.data) $("kpis").innerHTML = new Array(9).join('<div class="card kpi"><div class="l skel">loading</div><div class="v skel">₱000,000</div><div class="s skel">loading</div></div>');
   var url = API+"?t="+encodeURIComponent(state.token)+"&from="+state.from+"&to="+state.to+(force?"&r="+Date.now():"");
-  fetch(url).then(function(r){ return r.json().then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); }).then(function(res){
+  fetch(url).then(function(r){ return r.json().catch(function(){ return {error:"The server had a problem ("+r.status+"). Please press Refresh in a minute."}; }).then(function(j){ return {ok:r.ok,status:r.status,j:j}; }); }).then(function(res){
     if(id!==reqId) return;
     $("refresh").classList.remove("spin");
     if(res.status===401){ try{ localStorage.removeItem(LS); }catch(e){} showGate(res.j.error); return; }
@@ -475,7 +475,18 @@ function load(force){
     state.data=res.j; state.selDay=null; applyClient(); fillBrandSel(); fillBranchSel(); state.anim=true; render();
   }).catch(function(){ if(id===reqId){ $("refresh").classList.remove("spin"); showErr("Could not reach the server. Check your internet and press Refresh."); } });
 }
-function showErr(m){ $("notes").innerHTML='<div class="note">⚠ '+esc(m)+'</div>'; $("kpis").innerHTML=""; $("rangeLabel").textContent=""; }
+function showErr(m){
+  var want=(state.from===state.to? nice(state.from) : nice(state.from)+" – "+nice(state.to));
+  var d=state.data;
+  if(d){ // keep the last numbers that did load, labelled with their own dates
+    render();
+    var had=(d.range.from===d.range.to? nice(d.range.from) : nice(d.range.from)+" – "+nice(d.range.to));
+    var extra=(d.range.from!==state.from||d.range.to!==state.to)?" Still showing "+had+".":"";
+    $("notes").insertAdjacentHTML("afterbegin",'<div class="note">⚠ '+esc(m)+esc(extra)+'</div>');
+  } else {
+    $("notes").innerHTML='<div class="note">⚠ '+esc(m)+'</div>'; $("kpis").innerHTML=""; $("rangeLabel").textContent=want+" · not loaded";
+  }
+}
 function applyClient(){
   var c=state.data.client;
   document.title = c.name+" · Client portal";
