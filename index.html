@@ -409,6 +409,16 @@ function init(){
   $("app").style.display="grid";
   moveNav(); setPreset("month");
 }
+// opening another portal link in the same tab only changes the #hash: switch to it
+window.addEventListener("hashchange",function(){
+  var t=tokenFrom(location.hash); if(!t) return;
+  try{ localStorage.setItem(LS,t); }catch(e){}
+  history.replaceState(null,"",location.pathname+location.search);
+  if(t===state.token) return;
+  state.token=t; state.data=null; state.brand=-1; state.branch=-1; state.sort={}; state.selDay=null;
+  $("gate").style.display="none"; $("app").style.display="grid"; $("notes").innerHTML="";
+  go("dash"); setPreset("month");
+});
 function showGate(msg){ $("app").style.display="none"; $("gate").style.display="grid"; $("gateErr").textContent = msg||""; }
 $("gateBtn").onclick=function(){
   var t = tokenFrom($("gateInput").value);
