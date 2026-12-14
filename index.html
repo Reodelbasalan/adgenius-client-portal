@@ -136,6 +136,8 @@ svg.hovering .bar-m.hl{opacity:1}
 table{width:100%;border-collapse:separate;border-spacing:0}
 th{font-size:11.5px;color:var(--ink3);font-weight:600;text-align:right;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel);transition:color .2s}
 th:first-child,td:first-child{text-align:left}
+#scoreTbl th:nth-child(2),#scoreTbl td:nth-child(2),#scoreTbl th:nth-child(11),#scoreTbl td:nth-child(11),#scoreTbl th:nth-child(12),#scoreTbl td:nth-child(12){text-align:left}
+#scoreTbl td:first-child{width:34px}
 td{padding:11px 14px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap;transition:background-color .18s,color .18s,box-shadow .18s}
 tbody tr{cursor:default}
 tbody tr:hover td{background:var(--hover)}
@@ -143,6 +145,7 @@ tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--accent);color:var(-
 tbody tr.sel td{background:var(--accent-soft)}
 tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent);color:var(--accent);font-weight:700}
 tbody tr.click{cursor:pointer}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
 tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none;background:var(--panel2)}
 .tbl{overflow:auto;max-height:70vh;border-radius:0 0 18px 18px}
 .tbl thead th{position:sticky;top:0;z-index:1}
@@ -226,6 +229,7 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
     <input id="gateInput" placeholder="Paste your portal link">
     <div id="gateErr" style="color:var(--bad);font-size:12.5px;min-height:18px"></div>
     <button class="btn" id="gateBtn" style="display:block">Open my dashboard</button>
+    <div class="muted" style="margin-top:18px;font-size:12.5px">No link yet? Message AdGenius and we'll send it.<br><a href="admin.html" style="color:var(--accent);font-weight:600">AdGenius team? Admin login →</a></div>
   </div>
 </div>
 
@@ -300,6 +304,10 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
 
     <section class="view" id="v-branches">
       <div class="grid kpis" id="branchCards"></div>
+      <div class="card reveal" style="margin-top:14px;--i:3">
+        <div class="card-h"><h3>Branch scorecard</h3><span class="hint" id="scoreHint">Click a branch to open its own dashboard · click a column to sort</span></div>
+        <div class="tbl" id="scoreTbl"></div>
+      </div>
       <div class="card reveal" style="margin-top:14px;--i:4">
         <div class="card-h"><h3>Gross per branch, per day</h3><span class="hint">Darker = higher gross that day</span></div>
         <div class="tbl" id="heat"></div>
@@ -559,8 +567,8 @@ function compute(){
     if(B>=0&&c.p!==B) return; if(R>=0&&c.br!==R) return;
     var x=days[c.d]; if(!x) return;
     ["g","s","pr","ap","bi","bk","ar","pc"].forEach(function(k){ x[k]+=c[k]; });
-    var b=br[c.br]||(br[c.br]={i:c.br,name:d.branches[c.br],g:0,bk:0,ar:0,pc:0,days:{}});
-    b.g+=c.g; b.bk+=c.bk; b.ar+=c.ar; b.pc+=c.pc; b.days[c.d]=(b.days[c.d]||0)+c.g;
+    var b=br[c.br]||(br[c.br]={i:c.br,name:d.branches[c.br],g:0,bk:0,ar:0,pc:0,ng:0,ni:0,days:{},pages:{}});
+    b.g+=c.g; b.bk+=c.bk; b.ar+=c.ar; b.pc+=c.pc; b.ng+=(c.ng||0); b.ni+=(c.ni||0); b.days[c.d]=(b.days[c.d]||0)+c.g; b.pages[c.p]=(b.pages[c.p]||0)+c.g;
     var q=brand[c.p]||(brand[c.p]={p:c.p,g:0,bk:0,ar:0,pc:0,spend:0,msgs:0}); q.g+=c.g; q.bk+=c.bk; q.ar+=c.ar; q.pc+=c.pc;
   });
   d.spend.forEach(function(r){
@@ -597,7 +605,7 @@ function render(){
   if(state.view==="branches") renderBranches(C);
   if(state.view==="ads") renderAds(C);
   moveSeg();
-  ["branchRank","sideTbl","sheet","heat","adsTbl"].forEach(function(id){ sortable($(id)); });
+  ["branchRank","sideTbl","sheet","heat","scoreTbl","adsTbl"].forEach(function(id){ sortable($(id)); });
 }
 
 // chart metrics: KPI card -> what the chart shows
@@ -735,7 +743,55 @@ function renderBranches(C){
   h+=days.map(function(x){ return '<tr><td data-v="'+x.d+'">'+nice(x.d)+'</td>'+C.branches.map(function(b,j){ var v=b.days[x.d]||0; var a=max?v/max:0; return '<td class="c num" data-v="'+v+'" data-c="'+j+'" title="'+esc(b.name)+' · '+nice(x.d)+': '+peso(v)+'" style="background:'+(v?'color-mix(in srgb, var(--accent) '+Math.round(10+a*62)+'%, var(--panel))':'')+';color:'+(a>.55?'var(--on-accent)':'inherit')+'">'+(v?pesoK(v):'<span class="muted">·</span>')+'</td>'; }).join("")+'<td class="num"><b>'+(x.g?pesoK(x.g):"—")+'</b></td></tr>'; }).join("");
   h+='</tbody><tfoot><tr><td>Total</td>'+C.branches.map(function(b){return '<td class="num">'+pesoK(b.g)+'</td>';}).join("")+'<td class="num">'+pesoK(T.g)+'</td></tr></tfoot></table>';
   $("heat").innerHTML=h;
+  renderScore(C);
 }
+function renderScore(C){
+  // one row per brand + branch: two brands can share a mall branch (e.g. SM Southmall)
+  var d=state.data, B=state.brand, R=state.branch, multi=d.client.brands.length>1;
+  var adName={}; (d.ads||[]).forEach(function(a){ adName[a.id]=a.name; });
+  var brandG={}, rows={};
+  d.cells.forEach(function(c){
+    if(B>=0&&c.p!==B) return;
+    if(!C.byDay[c.d]) return;
+    brandG[c.p]=(brandG[c.p]||0)+c.g;
+    if(R>=0&&c.br!==R) return;
+    var k=c.p+"|"+c.br, b=rows[k]||(rows[k]={p:c.p,i:c.br,name:d.branches[c.br],g:0,bk:0,ar:0,pc:0,ng:0,ni:0,days:{}});
+    b.g+=c.g; b.bk+=c.bk; b.ar+=c.ar; b.pc+=c.pc; b.ng+=(c.ng||0); b.ni+=(c.ni||0); b.days[c.d]=(b.days[c.d]||0)+c.g;
+  });
+  var top={};
+  d.adSales.forEach(function(a){ var k=a.p+"|"+a.br; if(!rows[k]) return; var t=top[k]; if(!t||a.g>t.g) top[k]={ad:a.ad,g:a.g,bk:a.bk}; });
+  var list=Object.keys(rows).map(function(k){ return rows[k]; }).sort(function(a,b){ return b.g-a.g; });
+  var nDays=C.days.length||1;
+  var html=list.map(function(b,rank){
+    var k=b.p+"|"+b.i, share=brandG[b.p]?b.g/brandG[b.p]:0, show=b.bk?b.ar/b.bk:0, tag=b.g?(b.g-b.ng)/b.g:0;
+    var best=null; Object.keys(b.days).forEach(function(x){ if(!best||b.days[x]>b.days[best]) best=x; });
+    var t=top[k], tn=t?(adName[t.ad]||("Ad "+t.ad)):"";
+    var tagCls=tag>=.7?"good":tag>=.4?"warn":"bad";
+    var sel=state.branch===b.i&&(!multi||state.brand===b.p);
+    return '<tr class="click'+(sel?" sel":"")+'" data-br="'+b.i+'" data-p="'+b.p+'" title="Open '+esc(b.name)+' dashboard">'+
+      '<td class="num" data-v="'+(rank+1)+'">'+(rank===0?"🏆":rank+1)+'</td>'+
+      '<td><b>'+esc(b.name)+'</b>'+(multi?'<div class="muted" style="font-size:11.5px">'+esc(title(d.client.brands[b.p].page))+'</div>':'')+'</td>'+
+      '<td class="num" data-v="'+b.g+'">'+peso(b.g)+'</td>'+
+      '<td class="num" data-v="'+share+'">'+Math.round(share*100)+'%</td>'+
+      '<td class="num" data-v="'+(b.g/nDays)+'">'+pesoK(b.g/nDays)+'</td>'+
+      '<td class="num">'+int(b.bk)+'</td>'+
+      '<td class="num">'+int(b.ar)+'</td>'+
+      '<td class="num" data-v="'+show+'">'+(b.bk?Math.round(show*100)+'%':'—')+'</td>'+
+      '<td class="num" data-v="'+(b.pc?b.g/b.pc:0)+'">'+(b.pc?peso(b.g/b.pc):'—')+'</td>'+
+      '<td class="num" data-v="'+tag+'"><span class="pill '+tagCls+'" title="'+int(b.ni)+' booking(s) without AD ID on Monday">'+Math.round(tag*100)+'%</span></td>'+
+      '<td data-v="'+(t?t.g:0)+'" style="max-width:240px">'+(t?'<div class="ell" title="'+esc(tn)+'">'+esc(tn)+'</div><div class="muted" style="font-size:11.5px">'+pesoK(t.g)+' · '+int(t.bk)+' booking'+(t.bk===1?'':'s')+'</div>':'<span class="muted">No AD ID yet</span>')+'</td>'+
+      '<td data-v="'+(best||"")+'">'+(best?short(best)+' <span class="muted">'+pesoK(b.days[best])+'</span>':'—')+'</td></tr>';
+  }).join("");
+  $("scoreTbl").innerHTML = html ? '<table><thead><tr><th>#</th><th>Branch</th><th>Gross</th><th>Share of brand</th><th>Per day</th><th>Bookings</th><th>Arrived</th><th>Show-up</th><th>AOV</th><th>With AD ID</th><th>Top ad (by sales)</th><th>Best day</th></tr></thead><tbody>'+html+'</tbody></table>' : '<div class="empty">No branch sales yet for these dates.</div>';
+  $("scoreHint").textContent = state.branch>=0 ? "Showing one branch · click it again to see all branches" : "Click a branch to open its own dashboard · click a column to sort";
+}
+$("scoreTbl").addEventListener("click",function(e){
+  if(e.target.closest("th")) return; var r=e.target.closest("tr[data-br]"); if(!r) return;
+  var i=Number(r.dataset.br), p=Number(r.dataset.p), multi=state.data.client.brands.length>1;
+  if(r.classList.contains("sel")){ if(multi&&state.scoreBrand){ state.brand=-1; $("brandSel").value="-1"; fillBranchSel(); state.scoreBrand=false; } state.branch=-1; $("branchSel").value="-1"; state.anim=true; render(); return; }
+  if(multi&&state.brand!==p){ state.brand=p; state.scoreBrand=true; $("brandSel").value=String(p); fillBranchSel(); }
+  state.branch=i; $("branchSel").value=String(i); state.anim=true; go("dash");
+});
 $("branchCards").addEventListener("click",function(e){ var c=e.target.closest("[data-br]"); if(c) setBranch(Number(c.dataset.br)); });
 $("heat").addEventListener("mouseover",function(e){ var c=e.target.closest("[data-c]"); var col=c?c.dataset.c:null; [].forEach.call($("heat").querySelectorAll("th[data-c]"),function(th){ th.style.color = th.dataset.c===col ? "var(--accent)" : ""; }); });
 $("heat").addEventListener("mouseleave",function(){ [].forEach.call($("heat").querySelectorAll("th[data-c]"),function(th){ th.style.color=""; }); });
