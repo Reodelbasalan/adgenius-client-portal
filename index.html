@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="report.css?v=1">
 <script>try{var t=localStorage.getItem("agp_theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <style>
 *{box-sizing:border-box}
@@ -277,7 +278,7 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
   .filters .seg{flex:1 1 100%}
   .filters select.ctl{flex:1 1 0;min-width:0}
   .filters .iconbtn{flex:none;padding:9px 12px}
-  #refresh .lbl{display:none}
+  #refresh .lbl,#reportBtn .lbl{display:none}
   #refresh .ic{font-size:15px}
   .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
   .seg::-webkit-scrollbar{display:none}
@@ -374,6 +375,7 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
         <select class="ctl" id="brandSel" style="display:none" aria-label="Brand"></select>
         <select class="ctl" id="branchSel" aria-label="Branch"></select>
         <button class="iconbtn howtop" id="howTop" title="Watch how to use this portal (2 min)"><span class="ic">▶</span><span class="lbl">How to use</span></button>
+        <button class="iconbtn howtop" id="reportBtn" title="Download a PDF report of these numbers (same dates, brand and branch)"><span class="ic">⬇</span><span class="lbl">Report</span></button>
         <button class="iconbtn" id="refresh" title="Get the latest numbers"><span class="ic">↻</span><span class="lbl">Refresh</span></button>
       </div>
     </div>
@@ -1144,8 +1146,11 @@ $("taliCsv").onclick=function(){
 
 var rt; window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(function(){ moveSeg(); moveNav(); if(state.view==="dash"&&state.data) drawChart(compute(),false); },150); });
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ moveSeg(); moveNav(); });
+window.AGP={state:state, API:API, compute:compute, taliData:taliData, brandBranchRows:brandBranchRows, crOf:crOf, postId:postId,
+  peso:peso, pesoK:pesoK, int:int, esc:esc, nice:nice, short:short, parse:parse, addDays:addDays, title:title, niceMax:niceMax};
 init();
 })();
 </script>
+<script src="report.js?v=1"></script>
 </body>
 </html>
