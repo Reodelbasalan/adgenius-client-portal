@@ -235,7 +235,12 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
   .side.open{transform:none}
   .scrim.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:15;animation:fadeIn .2s}
   .menu-btn{display:inline-flex}
-  .filters{width:100%}
+  .filters{width:100%;gap:8px}
+  .filters .seg{flex:1 1 100%}
+  .filters select.ctl{flex:1 1 0;min-width:0}
+  .filters .iconbtn{flex:none;padding:9px 12px}
+  #refresh .lbl{display:none}
+  #refresh .ic{font-size:15px}
   .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
   .seg::-webkit-scrollbar{display:none}
   .main{padding:16px 14px 50px}
@@ -323,8 +328,8 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
         <div class="custom" id="custom"><input type="date" class="ctl" id="from"><span class="muted">to</span><input type="date" class="ctl" id="to"><button class="iconbtn" id="applyCustom">Apply</button></div>
         <select class="ctl" id="brandSel" style="display:none" aria-label="Brand"></select>
         <select class="ctl" id="branchSel" aria-label="Branch"></select>
-        <button class="iconbtn howtop" id="howTop" title="Watch how to use this portal (2 min)"><span class="ic">▶</span> How to use</button>
-        <button class="iconbtn" id="refresh" title="Get the latest numbers"><span class="ic">↻</span> Refresh</button>
+        <button class="iconbtn howtop" id="howTop" title="Watch how to use this portal (2 min)"><span class="ic">▶</span><span class="lbl">How to use</span></button>
+        <button class="iconbtn" id="refresh" title="Get the latest numbers"><span class="ic">↻</span><span class="lbl">Refresh</span></button>
       </div>
     </div>
 
