@@ -1088,6 +1088,7 @@ function renderChecks(X){
   if(!c){ box.style.display="none"; return; }
   var items=[];
   c.otherPage.forEach(function(o){ items.push(['⚠','Page is “'+esc(o.page)+'” on '+o.rows+' row(s)', peso(o.g)+' of gross is not counted under any brand. Set the right Page on Monday.']); });
+  (c.byAd||[]).forEach(function(o){ items.push(['✓','Page is “'+esc(o.page)+'” on '+o.rows+' row(s), counted under '+esc(o.brand), peso(o.g)+' of gross. The AD ID belongs to '+esc(o.brand)+'’s ad account, so the portal counts it there. Set the Page on Monday to keep it clean.']); });
   if(c.noDate) items.push(['⚠',c.noDate+' row(s) have no Appointment Date','They are not counted on any day. Fill in the date on Monday.']);
   c.merged.forEach(function(m){ items.push(['🔗','“'+esc(m.name)+'” is spelled '+Object.keys(m.labels).length+' ways', Object.keys(m.labels).map(function(k){return '“'+esc(k)+'” ('+m.labels[k]+')';}).join(", ")+'. The portal counts them as one branch; use one spelling on Monday.']); });
   X.branches.filter(function(b){ return b.ni>0; }).sort(function(a,b){return b.ng-a.ng;}).forEach(function(b){ items.push(['🏷',esc(b.name)+': '+b.ni+' booking(s) without AD ID', peso(b.ng)+' of gross can’t be matched to an ad. Fill in the AD ID on Monday.']); });
