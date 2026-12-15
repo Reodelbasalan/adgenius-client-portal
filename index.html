@@ -46,6 +46,33 @@ a{color:var(--accent)}
 .vmodal video{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#000}
 .howtop{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
 .howtop:hover{background:var(--accent-soft)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:300;pointer-events:none;transition:all .25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+th.sec,td.sec{color:var(--ink3);font-size:12.5px}
+.adtbl th.sec{font-weight:500}
+.adcell{display:flex;gap:10px;align-items:flex-start}
+.adthumb{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;cursor:zoom-in;border:1px solid var(--line);background:var(--panel2)}
+.adacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.adacts button,.adacts a{all:unset;cursor:pointer;font-size:11.5px;font-weight:600;color:var(--accent);padding:3px 8px;border-radius:8px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));white-space:nowrap}
+.adacts button:hover,.adacts a:hover{background:var(--accent-soft)}
+.wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 18px 18px}
+.win{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
+.wimg{position:relative;height:200px;background:var(--panel2);cursor:zoom-in}
+.wimg img{width:100%;height:100%;object-fit:cover;display:block}
+.wimg.none{display:grid;place-items:center;cursor:default}
+.wimg.none span{color:var(--ink3);font-size:12.5px}
+.wimg .rank{position:absolute;top:10px;left:10px;background:var(--accent);color:var(--on-accent);font-size:12px;padding:3px 9px;border-radius:999px}
+.wbody{padding:12px 14px 14px;display:flex;flex-direction:column;gap:7px}
+.wstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-bottom:4px}
+.wstats span{display:block;font-size:11px;color:var(--ink3)}
+.wstats b{font-family:var(--f-num);font-size:16px}
+.wname{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12.5px}
+.wname span{color:var(--ink3);font-size:11px}
+.wname div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.wname button{all:unset;cursor:pointer;color:var(--accent);font-size:13px;padding:2px 6px;border-radius:6px}
+.wname button:hover{background:var(--accent-soft)}
+@media (max-width:1100px){.wins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.wins{grid-template-columns:minmax(0,1fr);padding:0 12px 14px}.wimg.none{height:90px}}
 .gate .watch{display:inline-flex;gap:6px;align-items:center;margin-top:10px}
 .nav a.navlink:hover{color:var(--accent);background:var(--hover);border-color:var(--accent)}
 .adminbox{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:14px;padding:11px 12px;animation:fadeUp .4s both}
@@ -289,6 +316,13 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
     <div class="muted" style="font-size:12px;margin:8px 4px 0">Sample clinic with demo numbers. Your own portal shows your real data.</div>
   </div>
 </div>
+<div class="vmodal" id="zoom" role="dialog" aria-modal="true" aria-label="Creative preview">
+  <div class="vbox" style="max-width:560px">
+    <div class="vhead"><b id="zoomCap"></b><button class="vx zx" aria-label="Close">✕</button></div>
+    <img id="zoomImg" alt="" style="display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:var(--panel2)">
+    <div class="adacts" id="zoomLinks" style="margin-top:10px"></div>
+  </div>
+</div>
 <div class="scrim" id="scrim"></div>
 <div id="app" class="app" style="display:none">
   <aside class="side" id="side">
@@ -375,6 +409,10 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
 
     <section class="view" id="v-ads">
       <div class="grid kpis" id="taliCards"></div>
+      <div class="card reveal" id="winCard" style="margin-top:14px;--i:5;display:none">
+        <div class="card-h"><h3>Top winning ads</h3><span class="hint">Highest gross from Monday sales · copy the names or open the creative</span></div>
+        <div class="wins" id="winList"></div>
+      </div>
       <div class="card reveal" style="margin-top:14px;--i:5">
         <div class="card-h"><h3 id="taliTitle">Ads + sales match</h3><span class="hint">Monday sales matched to each Meta ad by the AD ID</span></div>
         <div class="toolbar">
@@ -543,7 +581,7 @@ function openHow(e){ if(e) e.preventDefault(); $("vmodal").classList.add("on"); 
 function closeHow(){ var v=$("howVideo"); v.pause(); $("vmodal").classList.remove("on"); }
 $("howBtn").onclick=openHow; $("howTop").onclick=openHow; $("gateHow").onclick=openHow; $("vclose").onclick=closeHow;
 $("vmodal").onclick=function(e){ if(e.target===this) closeHow(); };
-document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&$("vmodal").classList.contains("on")) closeHow(); });
+document.addEventListener("keydown",function(e){ if(e.key!=="Escape") return; if($("vmodal").classList.contains("on")) closeHow(); $("zoom").classList.remove("on"); });
 function go(v){
   state.view=v;
   [].forEach.call($("nav").querySelectorAll("button"),function(x){x.classList.toggle("on",x.dataset.v===v);});
@@ -930,7 +968,7 @@ function taliData(){
   var seen={}, rows=[];
   d.ads.forEach(function(a){ if(B>=0&&a.p!==B) return; if(seen[a.id]) { var r0=seen[a.id]; r0.spend+=a.spend; r0.msgs+=a.msgs; return; }
     var z=sales[a.id]||{g:0,s:0,pr:0,bk:0,ar:0,pc:0,brs:{}};
-    var r={id:a.id,name:a.name||("Ad "+a.id),campaign:a.campaign||"",adset:a.adset||"",p:a.p,spend:a.spend,msgs:a.msgs,g:z.g,s:z.s,pr:z.pr,bk:z.bk,ar:z.ar,pc:z.pc,brs:z.brs,found:true};
+    var r={id:a.id,act:a.act||"",name:a.name||("Ad "+a.id),campaign:a.campaign||"",adset:a.adset||"",p:a.p,spend:a.spend,msgs:a.msgs,g:z.g,s:z.s,pr:z.pr,bk:z.bk,ar:z.ar,pc:z.pc,brs:z.brs,found:true};
     seen[a.id]=r; rows.push(r); });
   Object.keys(sales).forEach(function(id){ if(seen[id]) return; var z=sales[id];
     rows.push({id:id,name:"AD ID "+id,campaign:"Not found in this brand's ad accounts, or no spend in these dates",adset:"",spend:0,msgs:0,g:z.g,s:z.s,pr:z.pr,bk:z.bk,ar:z.ar,pc:z.pc,brs:z.brs,found:false}); });
@@ -945,6 +983,36 @@ function taliData(){
   return {rows:rows, branches:Object.keys(br).map(function(k){return br[k];}).sort(function(a,b){return b.g-a.g;}), T:T};
 }
 function cellNum(v,fmt){ return v ? '<td class="num" data-v="'+v+'">'+fmt(v)+'</td>' : '<td class="num" data-v="0"><span class="muted">—</span></td>'; }
+function secNum(v,fmt){ return v ? '<td class="num sec" data-v="'+v+'">'+fmt(v)+'</td>' : '<td class="num sec" data-v="0"><span class="muted">—</span></td>'; }
+function crOf(id){ var c=state.data&&state.data.creatives; return c&&c[id]||null; }
+function adLinks(r,cr){
+  var h='';
+  if(cr&&cr.preview) h+='<a href="'+esc(cr.preview)+'" target="_blank" rel="noopener" title="Open the ad preview">View ad ↗</a>';
+  if(cr&&cr.post) h+='<a href="'+esc(cr.post)+'" target="_blank" rel="noopener" title="Open the Facebook post">FB post ↗</a>';
+  if(cr&&cr.ig) h+='<a href="'+esc(cr.ig)+'" target="_blank" rel="noopener" title="Open the Instagram post">IG ↗</a>';
+  if(r.act&&state.data.client.role==="admin") h+='<a href="https://adsmanager.facebook.com/adsmanager/manage/ads?act='+esc(String(r.act).replace(/^act_/,""))+'&selected_ad_ids='+esc(r.id)+'" target="_blank" rel="noopener" title="Open this ad in Ads Manager">Ads Manager ↗</a>';
+  return h;
+}
+function namesText(r){ return "Campaign: "+r.campaign+"\nAd set: "+r.adset+"\nAd: "+r.name+"\nAD ID: "+r.id; }
+function renderWinners(rows,S,roasOk){
+  var box=$("winCard");
+  var w=rows.filter(function(r){ return r.found&&r.g>0; }).sort(function(a,b){ return b.g-a.g; }).slice(0,3);
+  if(state.tg!=="ad"||!w.length){ box.style.display="none"; return; }
+  box.style.display="";
+  $("winList").innerHTML=w.map(function(r,i){
+    var cr=crOf(r.id), roas=r.spend>0?r.g/r.spend:0;
+    return '<div class="win" style="animation:fadeUp .4s both;animation-delay:'+(i*60)+'ms">'+
+      '<div class="wimg'+(cr&&cr.thumb?'':' none')+'"'+(cr&&cr.thumb?' data-zoom="'+esc(r.id)+'"':'')+'>'+(cr&&cr.thumb?'<img loading="lazy" src="'+esc(cr.thumb)+'" alt="Creative of '+esc(r.name)+'">':'<span>No preview yet</span>')+'<b class="rank">#'+(i+1)+'</b></div>'+
+      '<div class="wbody">'+
+        '<div class="wstats"><div><span>Gross</span><b>'+peso(r.g)+'</b></div>'+(roasOk?'<div><span>ROAS</span><b>'+(roas?roas.toFixed(2)+"×":"—")+'</b></div>':'')+(S?'<div><span>Ad spend</span><b>'+peso(r.spend)+'</b></div>':'')+'<div><span>Bookings</span><b>'+int(r.bk)+'</b></div></div>'+
+        [["Campaign",r.campaign],["Ad set",r.adset],["Ad",r.name]].map(function(x){ return '<div class="wname"><span>'+x[0]+'</span><div title="'+esc(x[1])+'">'+esc(x[1]||"—")+'</div>'+(x[1]?'<button data-cpt="'+esc(x[1])+'" title="Copy '+x[0].toLowerCase()+' name">⧉</button>':'')+'</div>'; }).join("")+
+        '<div class="adacts"><button data-cp="'+esc(r.id)+'">⧉ Copy all names</button>'+adLinks(r,cr)+'</div>'+
+      '</div></div>';
+  }).join("");
+}
+function toast(m){ var t=$("toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.className="toast"; t.setAttribute("role","status"); document.body.appendChild(t); } t.textContent=m; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove("on"); },1800); }
+function copyText(t,msg){ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ toast(msg||"Copied"); },function(){ var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy"); toast(msg||"Copied");}catch(e){} ta.remove(); }); }
+function openZoom(id){ var cr=crOf(id); if(!cr||!cr.thumb) return; var r=(state.taliRows||[]).filter(function(x){return x.id===id;})[0]||{name:""}; $("zoomImg").src=cr.thumb; $("zoomCap").textContent=r.name||""; $("zoomLinks").innerHTML=adLinks(r,cr); $("zoom").classList.add("on"); }
 function renderAds(C){
   var d=state.data, R=state.branch, X=taliData(), T=X.T;
   var S=!d.client.branchLock;           // per-ad spend is known (ads serve every branch)
@@ -971,6 +1039,7 @@ function renderAds(C){
   var anim=function(i){ return 'style="animation:fadeUp .4s both;animation-delay:'+(state.anim&&!REDUCED?Math.min(i*25,500):0)+'ms"'; };
   var h="";
   if(state.tg==="branch"){
+    $("winCard").style.display="none";
     $("taliTitle").textContent="AD ID tagging per branch";
     h='<table><thead><tr><th>Branch</th><th>Bookings</th><th>With AD ID</th><th>No AD ID</th><th>Tagged</th><th>Gross</th><th>Gross from ads</th><th>Gross, no AD ID</th></tr></thead><tbody>'+
       X.branches.map(function(b,i){ var pct=b.bk?Math.round((b.bk-b.ni)/b.bk*100):0; return '<tr class="click'+(state.branch===b.i?" sel":"")+'" data-br="'+b.i+'" '+anim(i)+' title="Click to show only '+esc(b.name)+'"><td>'+esc(b.name)+'</td><td class="num">'+int(b.bk)+'</td><td class="num">'+int(b.bk-b.ni)+'</td><td class="num">'+(b.ni?'<span class="tag-bad">'+int(b.ni)+'</span>':'<span class="tag-ok">0</span>')+'</td><td class="num" data-v="'+pct+'"><span class="pill '+(pct>=90?"good":pct>=60?"warn":"bad")+'">'+pct+'%</span></td><td class="num">'+peso(b.g)+'</td><td class="num">'+peso(b.tg)+'</td><td class="num">'+(b.ng?peso(b.ng):'<span class="muted">—</span>')+'</td></tr>'; }).join("")+'</tbody></table>';
@@ -987,22 +1056,26 @@ function renderAds(C){
     var q=state.tq.trim().toLowerCase(); if(q) rows=rows.filter(function(r){ return (r.name+" "+r.campaign+" "+r.adset+" "+r.id).toLowerCase().indexOf(q)>=0; });
     rows.sort(function(a,b){ return (b.g-a.g)||(b.spend-a.spend); });
     state.taliRows=rows;
+    renderWinners(rows,S,roasOk);
     if(!rows.length){ h='<div class="empty">'+(d.client.branchLock?"Ad results are shown per brand.":state.tf==="matched"?"No ad has matched sales for these dates yet.":"Nothing to show.")+'</div>'; }
     else {
       var gmax=rows.reduce(function(m,r){return Math.max(m,r.g);},0);
-      h='<table><thead><tr><th>'+(state.tg==="campaign"?"Campaign":"Ad")+'</th>'+(S?'<th>Ad spend</th><th>Messages</th><th>Cost / msg</th>':'')+'<th>Bookings</th><th>Arrived</th>'+(S?'<th>Conv. rate</th>'+(R<0?'<th>CPA</th>':''):'')+'<th>Sales</th><th>Promo</th><th>Gross</th><th></th>'+(roasOk?'<th>ROAS</th>':'')+'<th>Branches</th></tr></thead><tbody>';
+      h='<table class="adtbl"><thead><tr><th>'+(state.tg==="campaign"?"Campaign":"Ad")+'</th>'+(S?'<th>Ad spend</th>':'')+'<th>Gross</th><th></th>'+(roasOk?'<th>ROAS</th>':'')+'<th>Sales</th><th>Promo</th>'+(S?'<th class="sec">Messages</th><th class="sec">Cost / msg</th>':'')+'<th class="sec">Bookings</th><th class="sec">Arrived</th>'+(S?'<th class="sec">Conv. rate</th>'+(R<0?'<th class="sec">CPA</th>':''):'')+'<th>Branches</th></tr></thead><tbody>';
       h+=rows.map(function(r,i){
         var bkeys=Object.keys(r.brs).sort(function(a,b){return r.brs[b]-r.brs[a];}), more=bkeys.length-3;
         var chips=bkeys.slice(0,3).map(function(b){ return '<span data-br="'+b+'" class="'+(state.branch===Number(b)?"on":"")+'" title="Show only '+esc(d.branches[b])+'">'+esc(d.branches[b])+' · '+r.brs[b]+'</span>'; }).join("")+(more>0?'<span title="'+esc(bkeys.slice(3).map(function(b){return d.branches[b]+" · "+r.brs[b];}).join(", "))+'">+'+more+' more</span>':'');
-        return '<tr '+anim(i)+'><td data-v="'+esc((r.name||"").toLowerCase())+'" style="white-space:normal;min-width:220px;max-width:340px;text-align:left"><b style="font-weight:600">'+esc(r.name)+'</b><div class="muted" style="font-size:11.5px">'+esc(r.campaign)+(r.adset?' · '+esc(r.adset):'')+'</div></td>'+
-          (S?cellNum(r.spend,function(v){return peso(v);})+cellNum(r.msgs,int)+cellNum(r.msgs?r.spend/r.msgs:0,function(v){return peso(v,2);}):'')+
-          cellNum(r.bk,int)+cellNum(r.ar,int)+
-          (S?cellNum(r.msgs&&r.bk?r.bk/r.msgs*100:0,function(v){return v.toFixed(1)+"%";})+(R<0?cellNum(r.bk&&r.spend?r.spend/r.bk:0,function(v){return peso(v);}):''):'')+
-          cellNum(r.s,function(v){return peso(v);})+cellNum(r.pr,function(v){return peso(v);})+cellNum(r.g,function(v){return peso(v);})+
+        var cr=state.tg==="ad"?crOf(r.id):null;
+        return '<tr '+anim(i)+'><td data-v="'+esc((r.name||"").toLowerCase())+'" style="white-space:normal;min-width:240px;max-width:360px;text-align:left"><div class="adcell">'+(cr&&cr.thumb?'<img class="adthumb" loading="lazy" src="'+esc(cr.thumb)+'" alt="" data-zoom="'+esc(r.id)+'">':'')+'<div><b style="font-weight:600">'+esc(r.name)+'</b><div class="muted" style="font-size:11.5px">'+esc(r.campaign)+(r.adset?' · '+esc(r.adset):'')+'</div>'+(state.tg==="ad"&&r.found?'<div class="adacts"><button data-cp="'+esc(r.id)+'" title="Copy campaign, ad set and ad name">⧉ Copy names</button>'+adLinks(r,cr)+'</div>':'')+'</div></div></td>'+
+          (S?cellNum(r.spend,function(v){return peso(v);}):'')+
+          cellNum(r.g,function(v){return '<b>'+peso(v)+'</b>';})+
           '<td><div class="bar" style="min-width:60px"><i data-w="'+(gmax?r.g/gmax*100:0)+'"></i></div></td>'+
           (roasOk?'<td data-v="'+(r.spend>0?r.g/r.spend:0)+'">'+roasPill(r.spend>0?r.g/r.spend:0)+'</td>':'')+
+          cellNum(r.s,function(v){return peso(v);})+cellNum(r.pr,function(v){return peso(v);})+
+          (S?secNum(r.msgs,int)+secNum(r.msgs?r.spend/r.msgs:0,function(v){return peso(v,2);}):'')+
+          secNum(r.bk,int)+secNum(r.ar,int)+
+          (S?secNum(r.msgs&&r.bk?r.bk/r.msgs*100:0,function(v){return v.toFixed(1)+"%";})+(R<0?secNum(r.bk&&r.spend?r.spend/r.bk:0,function(v){return peso(v);}):''):'')+
           '<td data-v="'+r.bk+'"><div class="chips">'+(chips||'<span class="muted" style="border:0;background:none">—</span>')+'</div></td></tr>'; }).join("");
-      h+='</tbody><tfoot><tr><td style="text-align:left">Total ('+rows.length+')</td>'+(S?'<td class="num">'+peso(sum(rows,"spend"))+'</td><td class="num">'+int(sum(rows,"msgs"))+'</td><td class="num">'+(sum(rows,"msgs")?peso(sum(rows,"spend")/sum(rows,"msgs"),2):"—")+'</td>':'')+'<td class="num">'+int(sum(rows,"bk"))+'</td><td class="num">'+int(sum(rows,"ar"))+'</td>'+(S?'<td class="num">'+(sum(rows,"msgs")?(sum(rows,"bk")/sum(rows,"msgs")*100).toFixed(1)+"%":"—")+'</td>'+(R<0?'<td class="num">'+(sum(rows,"bk")?peso(sum(rows,"spend")/sum(rows,"bk")):"—")+'</td>':''):'')+'<td class="num">'+peso(sum(rows,"s"))+'</td><td class="num">'+peso(sum(rows,"pr"))+'</td><td class="num">'+peso(sum(rows,"g"))+'</td><td></td>'+(roasOk?'<td>'+roasPill(sum(rows,"spend")?sum(rows,"g")/sum(rows,"spend"):0)+'</td>':'')+'<td></td></tr></tfoot></table>';
+      h+='</tbody><tfoot><tr><td style="text-align:left">Total ('+rows.length+')</td>'+(S?'<td class="num">'+peso(sum(rows,"spend"))+'</td>':'')+'<td class="num">'+peso(sum(rows,"g"))+'</td><td></td>'+(roasOk?'<td>'+roasPill(sum(rows,"spend")?sum(rows,"g")/sum(rows,"spend"):0)+'</td>':'')+'<td class="num">'+peso(sum(rows,"s"))+'</td><td class="num">'+peso(sum(rows,"pr"))+'</td>'+(S?'<td class="num sec">'+int(sum(rows,"msgs"))+'</td><td class="num sec">'+(sum(rows,"msgs")?peso(sum(rows,"spend")/sum(rows,"msgs"),2):"—")+'</td>':'')+'<td class="num sec">'+int(sum(rows,"bk"))+'</td><td class="num sec">'+int(sum(rows,"ar"))+'</td>'+(S?'<td class="num sec">'+(sum(rows,"msgs")?(sum(rows,"bk")/sum(rows,"msgs")*100).toFixed(1)+"%":"—")+'</td>'+(R<0?'<td class="num sec">'+(sum(rows,"bk")?peso(sum(rows,"spend")/sum(rows,"bk")):"—")+'</td>':''):'')+'<td></td></tr></tfoot></table>';
     }
   }
   h+='<div class="muted" style="padding:12px 16px;font-size:12px">A sale is matched to an ad when its AD ID is filled in on Monday. Gross = Total Sales + Promo + Advance Payment + Bank Interest. '+(R>=0?"Ad spend covers every branch, so ROAS and CPA are hidden while one branch is picked.":"")+'</div>';
@@ -1025,12 +1098,20 @@ function renderChecks(X){
 $("taliGroup").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; state.tg=b.dataset.g; state.anim=true; renderAds(compute()); sortable($("adsTbl")); };
 $("taliFilter").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; state.tf=b.dataset.f; state.anim=false; renderAds(compute()); sortable($("adsTbl")); };
 var tqT; $("taliQ").oninput=function(){ var v=this.value; clearTimeout(tqT); tqT=setTimeout(function(){ state.tq=v; state.anim=false; renderAds(compute()); sortable($("adsTbl")); },160); };
-$("adsTbl").addEventListener("click",function(e){ var ch=e.target.closest(".chips span[data-br]"); if(ch){ setBranch(Number(ch.dataset.br)); return; } var r=e.target.closest("tr[data-br]"); if(r) setBranch(Number(r.dataset.br)); });
+function adActs(e){
+  var b=e.target.closest("[data-cp]"); if(b){ var r=(state.taliRows||[]).filter(function(x){return x.id===b.dataset.cp;})[0]; if(r) copyText(namesText(r),"Campaign, ad set and ad name copied"); return true; }
+  b=e.target.closest("[data-cpt]"); if(b){ copyText(b.dataset.cpt,"Copied"); return true; }
+  b=e.target.closest("[data-zoom]"); if(b){ openZoom(b.dataset.zoom); return true; }
+  return false;
+}
+$("winList").addEventListener("click",adActs);
+$("zoom").onclick=function(e){ if(e.target===this||e.target.closest(".zx")) this.classList.remove("on"); };
+$("adsTbl").addEventListener("click",function(e){ if(adActs(e)) return; var ch=e.target.closest(".chips span[data-br]"); if(ch){ setBranch(Number(ch.dataset.br)); return; } var r=e.target.closest("tr[data-br]"); if(r) setBranch(Number(r.dataset.br)); });
 $("taliCsv").onclick=function(){
   if(!state.data) return; var d=state.data, X=taliData(), lines;
   function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
   if(state.tg==="branch") lines=[["Branch","Bookings","With AD ID","No AD ID","Gross","Gross from ads","Gross no AD ID"].join(",")].concat(X.branches.map(function(b){ return [q(b.name),b.bk,b.bk-b.ni,b.ni,b.g.toFixed(2),b.tg.toFixed(2),b.ng.toFixed(2)].join(","); }));
-  else { var rows=state.taliRows||X.rows; lines=[["Ad ID","Ad","Campaign","Ad set","Ad spend","Messages","Bookings","Arrived","Sales","Promo","Gross","ROAS","Branches"].join(",")].concat(rows.map(function(r){ return [q(r.id),q(r.name),q(r.campaign),q(r.adset),r.spend.toFixed(2),r.msgs,r.bk,r.ar,r.s.toFixed(2),r.pr.toFixed(2),r.g.toFixed(2),r.spend?(r.g/r.spend).toFixed(2):"",q(Object.keys(r.brs).map(function(b){return d.branches[b]+" "+r.brs[b];}).join("; "))].join(","); })); }
+  else { var rows=state.taliRows||X.rows; lines=[["Ad ID","Ad","Campaign","Ad set","Ad spend","Gross","ROAS","Sales","Promo","Messages","Bookings","Arrived","Branches","Ad preview link","FB post"].join(",")].concat(rows.map(function(r){ var cr=crOf(r.id)||{}; return [q(r.id),q(r.name),q(r.campaign),q(r.adset),r.spend.toFixed(2),r.g.toFixed(2),r.spend?(r.g/r.spend).toFixed(2):"",r.s.toFixed(2),r.pr.toFixed(2),r.msgs,r.bk,r.ar,q(Object.keys(r.brs).map(function(b){return d.branches[b]+" "+r.brs[b];}).join("; ")),q(cr.preview||""),q(cr.post||"")].join(","); })); }
   var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=("Tali Data "+d.client.name+" "+d.range.from+" to "+d.range.to+".csv").replace(/[\\/:*?"<>|]/g,""); a.click();
 };
 
