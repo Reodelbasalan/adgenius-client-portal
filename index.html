@@ -44,6 +44,8 @@ a{color:var(--accent)}
 .vmodal .vx{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);font-size:16px;color:var(--ink2)}
 .vmodal .vx:hover{color:var(--accent);border-color:var(--accent)}
 .vmodal video{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#000}
+.howtop{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.howtop:hover{background:var(--accent-soft)}
 .gate .watch{display:inline-flex;gap:6px;align-items:center;margin-top:10px}
 .nav a.navlink:hover{color:var(--accent);background:var(--hover);border-color:var(--accent)}
 .adminbox{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:14px;padding:11px 12px;animation:fadeUp .4s both}
@@ -321,6 +323,7 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
         <div class="custom" id="custom"><input type="date" class="ctl" id="from"><span class="muted">to</span><input type="date" class="ctl" id="to"><button class="iconbtn" id="applyCustom">Apply</button></div>
         <select class="ctl" id="brandSel" style="display:none" aria-label="Brand"></select>
         <select class="ctl" id="branchSel" aria-label="Branch"></select>
+        <button class="iconbtn howtop" id="howTop" title="Watch how to use this portal (2 min)"><span class="ic">▶</span> How to use</button>
         <button class="iconbtn" id="refresh" title="Get the latest numbers"><span class="ic">↻</span> Refresh</button>
       </div>
     </div>
@@ -527,7 +530,7 @@ $("branchSel").onchange=function(){ state.branch=Number(this.value); render(); }
 $("nav").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; go(b.dataset.v); };
 function openHow(e){ if(e) e.preventDefault(); $("vmodal").classList.add("on"); if(typeof closeMenu==="function") closeMenu(); var v=$("howVideo"); try{ v.currentTime=0; var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(x){} $("vclose").focus(); }
 function closeHow(){ var v=$("howVideo"); v.pause(); $("vmodal").classList.remove("on"); }
-$("howBtn").onclick=openHow; $("gateHow").onclick=openHow; $("vclose").onclick=closeHow;
+$("howBtn").onclick=openHow; $("howTop").onclick=openHow; $("gateHow").onclick=openHow; $("vclose").onclick=closeHow;
 $("vmodal").onclick=function(e){ if(e.target===this) closeHow(); };
 document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&$("vmodal").classList.contains("on")) closeHow(); });
 function go(v){
