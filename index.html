@@ -68,6 +68,11 @@ th.sec,td.sec{color:var(--ink3);font-size:12.5px}
 .wstats b{font-family:var(--f-num);font-size:16px}
 .wname{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12.5px}
 .wname span{color:var(--ink3);font-size:11px}
+#winCard .card-h .hint{display:block;margin-top:3px}
+#winN button{padding:6px 12px;text-align:center;transition:color .25s,background-color .25s}
+#winN button.on{background:var(--accent);box-shadow:0 4px 14px var(--glow)}
+.winbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (max-width:620px){.winbar{width:100%}.winbar .ctl{flex:1 1 0}.winbar .seg{flex:1 1 100%}.winbar .seg button{flex:1}}
 .wname div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .wname button{all:unset;cursor:pointer;color:var(--accent);font-size:13px;padding:2px 6px;border-radius:6px}
 .wname button:hover{background:var(--accent-soft)}
@@ -410,7 +415,7 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
     <section class="view" id="v-ads">
       <div class="grid kpis" id="taliCards"></div>
       <div class="card reveal" id="winCard" style="margin-top:14px;--i:5;display:none">
-        <div class="card-h"><h3>Top winning ads</h3><span class="hint">Highest gross from Monday sales · copy the names or open the creative</span></div>
+        <div class="card-h"><div><h3>Top winning ads</h3><span class="hint">Most gross (sales) from Monday, matched by AD ID · copy names, post ID or open the creative</span></div><div class="winbar"><button class="ctl" id="winCopy" title="Copy the list to paste in Messenger, Viber or a doc">⧉ Copy list</button><button class="ctl" id="winDl" title="Download the list with links as a spreadsheet (CSV)">⬇ Download</button><div class="seg" id="winN" aria-label="How many winners to show"><button data-n="3">Top 3</button><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button></div></div></div>
         <div class="wins" id="winList"></div>
       </div>
       <div class="card reveal" style="margin-top:14px;--i:5">
@@ -442,7 +447,7 @@ var THEMES = [
   {id:"noir",name:"Noir Copper",sw:"linear-gradient(135deg,#110E0D 50%,#E0A57E 50%)"},
   {id:"sage",name:"Sage",sw:"linear-gradient(135deg,#F2F5F1 50%,#2E7D59 50%)"}
 ];
-var state = { token:null, data:null, preset:"month", from:null, to:null, brand:-1, branch:-1, view:"dash", metric:"gross", selDay:null, anim:true, tg:"ad", tf:"matched", tq:"", sort:{} };
+var state = { token:null, data:null, preset:"month", from:null, to:null, brand:-1, branch:-1, view:"dash", metric:"gross", selDay:null, anim:true, tg:"ad", tf:"matched", tq:"", sort:{}, wn:(function(){ try{ var n=+localStorage.getItem("agp_wn"); return [3,6,9,12].indexOf(n)>=0?n:3; }catch(e){ return 3; } })() };
 var $ = function(id){ return document.getElementById(id); };
 var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -993,19 +998,22 @@ function adLinks(r,cr){
   if(r.act&&state.data.client.role==="admin") h+='<a href="https://adsmanager.facebook.com/adsmanager/manage/ads?act='+esc(String(r.act).replace(/^act_/,""))+'&selected_ad_ids='+esc(r.id)+'" target="_blank" rel="noopener" title="Open this ad in Ads Manager">Ads Manager ↗</a>';
   return h;
 }
-function namesText(r){ return "Campaign: "+r.campaign+"\nAd set: "+r.adset+"\nAd: "+r.name+"\nAD ID: "+r.id; }
+function postId(cr){ var m=cr&&cr.post&&/facebook\.com\/(\d+)\/posts\/(\d+)/.exec(cr.post); return m?{page:m[1],post:m[2],full:m[1]+"_"+m[2]}:null; }
+function namesText(r){ var p=postId(crOf(r.id)); return "Campaign: "+r.campaign+"\nAd set: "+r.adset+"\nAd: "+r.name+"\nAD ID: "+r.id+(p?"\nPost ID: "+p.full:""); }
 function renderWinners(rows,S,roasOk){
   var box=$("winCard");
-  var w=rows.filter(function(r){ return r.found&&r.g>0; }).sort(function(a,b){ return b.g-a.g; }).slice(0,3);
+  var w=rows.filter(function(r){ return r.found&&r.g>0; }).sort(function(a,b){ return b.g-a.g; }).slice(0,state.wn);
   if(state.tg!=="ad"||!w.length){ box.style.display="none"; return; }
   box.style.display="";
+  state.winRows=w; state.winRoas=roasOk; state.winS=S;
+  [].forEach.call($("winN").children,function(b){ b.classList.toggle("on",+b.dataset.n===state.wn); });
   $("winList").innerHTML=w.map(function(r,i){
-    var cr=crOf(r.id), roas=r.spend>0?r.g/r.spend:0;
+    var cr=crOf(r.id), roas=r.spend>0?r.g/r.spend:0, pid=postId(cr);
     return '<div class="win" style="animation:fadeUp .4s both;animation-delay:'+(i*60)+'ms">'+
       '<div class="wimg'+(cr&&cr.thumb?'':' none')+'"'+(cr&&cr.thumb?' data-zoom="'+esc(r.id)+'"':'')+'>'+(cr&&cr.thumb?'<img loading="lazy" src="'+esc(cr.thumb)+'" alt="Creative of '+esc(r.name)+'">':'<span>No preview yet</span>')+'<b class="rank">#'+(i+1)+'</b></div>'+
       '<div class="wbody">'+
         '<div class="wstats"><div><span>Gross</span><b>'+peso(r.g)+'</b></div>'+(roasOk?'<div><span>ROAS</span><b>'+(roas?roas.toFixed(2)+"×":"—")+'</b></div>':'')+(S?'<div><span>Ad spend</span><b>'+peso(r.spend)+'</b></div>':'')+'<div><span>Bookings</span><b>'+int(r.bk)+'</b></div></div>'+
-        [["Campaign",r.campaign],["Ad set",r.adset],["Ad",r.name]].map(function(x){ return '<div class="wname"><span>'+x[0]+'</span><div title="'+esc(x[1])+'">'+esc(x[1]||"—")+'</div>'+(x[1]?'<button data-cpt="'+esc(x[1])+'" title="Copy '+x[0].toLowerCase()+' name">⧉</button>':'')+'</div>'; }).join("")+
+        [["Campaign",r.campaign],["Ad set",r.adset],["Ad",r.name]].concat(pid?[["Post ID",pid.full]]:[]).map(function(x){ return '<div class="wname"><span>'+x[0]+'</span><div title="'+esc(x[1])+'">'+esc(x[1]||"—")+'</div>'+(x[1]?'<button data-cpt="'+esc(x[1])+'" title="Copy '+x[0].toLowerCase()+' name">⧉</button>':'')+'</div>'; }).join("")+
         '<div class="adacts"><button data-cp="'+esc(r.id)+'">⧉ Copy all names</button>'+adLinks(r,cr)+'</div>'+
       '</div></div>';
   }).join("");
@@ -1065,7 +1073,7 @@ function renderAds(C){
         var bkeys=Object.keys(r.brs).sort(function(a,b){return r.brs[b]-r.brs[a];}), more=bkeys.length-3;
         var chips=bkeys.slice(0,3).map(function(b){ return '<span data-br="'+b+'" class="'+(state.branch===Number(b)?"on":"")+'" title="Show only '+esc(d.branches[b])+'">'+esc(d.branches[b])+' · '+r.brs[b]+'</span>'; }).join("")+(more>0?'<span title="'+esc(bkeys.slice(3).map(function(b){return d.branches[b]+" · "+r.brs[b];}).join(", "))+'">+'+more+' more</span>':'');
         var cr=state.tg==="ad"?crOf(r.id):null;
-        return '<tr '+anim(i)+'><td data-v="'+esc((r.name||"").toLowerCase())+'" style="white-space:normal;min-width:240px;max-width:360px;text-align:left"><div class="adcell">'+(cr&&cr.thumb?'<img class="adthumb" loading="lazy" src="'+esc(cr.thumb)+'" alt="" data-zoom="'+esc(r.id)+'">':'')+'<div><b style="font-weight:600">'+esc(r.name)+'</b><div class="muted" style="font-size:11.5px">'+esc(r.campaign)+(r.adset?' · '+esc(r.adset):'')+'</div>'+(state.tg==="ad"&&r.found?'<div class="adacts"><button data-cp="'+esc(r.id)+'" title="Copy campaign, ad set and ad name">⧉ Copy names</button>'+adLinks(r,cr)+'</div>':'')+'</div></div></td>'+
+        return '<tr '+anim(i)+'><td data-v="'+esc((r.name||"").toLowerCase())+'" style="white-space:normal;min-width:240px;max-width:360px;text-align:left"><div class="adcell">'+(cr&&cr.thumb?'<img class="adthumb" loading="lazy" src="'+esc(cr.thumb)+'" alt="" data-zoom="'+esc(r.id)+'">':'')+'<div><b style="font-weight:600">'+esc(r.name)+'</b><div class="muted" style="font-size:11.5px">'+esc(r.campaign)+(r.adset?' · '+esc(r.adset):'')+'</div>'+(state.tg==="ad"&&r.found?'<div class="adacts"><button data-cp="'+esc(r.id)+'" title="Copy campaign, ad set and ad name">⧉ Copy names</button>'+(postId(cr)?'<button data-cpt="'+esc(postId(cr).full)+'" title="Copy the Facebook post ID (page_post)">⧉ Post ID</button>':'')+adLinks(r,cr)+'</div>':'')+'</div></div></td>'+
           (S?cellNum(r.spend,function(v){return peso(v);}):'')+
           cellNum(r.g,function(v){return '<b>'+peso(v)+'</b>';})+
           '<td><div class="bar" style="min-width:60px"><i data-w="'+(gmax?r.g/gmax*100:0)+'"></i></div></td>'+
@@ -1096,6 +1104,24 @@ function renderChecks(X){
   box.style.display="";
   $("checkList").innerHTML=items.map(function(x){ return '<div class="it"><span class="ic">'+x[0]+'</span><div><b>'+x[1]+'</b><span class="muted" style="font-size:12.5px">'+x[2]+'</span></div></div>'; }).join("");
 }
+function winHead(){ var d=state.data, rg=d.range; return "Top "+state.winRows.length+" winning ads · "+d.client.name+(state.brand>=0?" · "+d.client.brands[state.brand].page:"")+(state.branch>=0?" · "+d.branches[state.branch]:"")+" · "+rg.from+" to "+rg.to; }
+$("winCopy").onclick=function(){ if(!state.winRows) return;
+  var t=[winHead(),"(ranked by gross from Monday sales matched by AD ID)",""];
+  state.winRows.forEach(function(r,i){ var cr=crOf(r.id)||{}, p=postId(cr);
+    t.push("#"+(i+1)+" "+r.name);
+    t.push("Campaign: "+r.campaign); t.push("Ad set: "+r.adset);
+    t.push("Gross "+peso(r.g)+(state.winRoas&&r.spend?" · ROAS "+(r.g/r.spend).toFixed(2)+"×":"")+(state.winS?" · Ad spend "+peso(r.spend):"")+" · "+int(r.bk)+" bookings");
+    t.push("AD ID: "+r.id+(p?" · Post ID: "+p.full:""));
+    if(cr.preview) t.push("Preview: "+cr.preview); if(cr.post) t.push("FB post: "+cr.post); if(cr.ig) t.push("IG: "+cr.ig);
+    t.push(""); });
+  copyText(t.join("\n").trim(),"Winners list copied · paste it anywhere"); };
+$("winDl").onclick=function(){ if(!state.winRows) return;
+  function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+  var L=[["Rank","Ad","Campaign","Ad set","AD ID","Post ID","Gross","ROAS","Ad spend","Bookings","Arrived","Ad preview link","FB post","IG post","Picture"].join(",")];
+  state.winRows.forEach(function(r,i){ var cr=crOf(r.id)||{}, p=postId(cr);
+    L.push([i+1,q(r.name),q(r.campaign),q(r.adset),'="'+r.id+'"',q(p?p.full:""),r.g.toFixed(2),state.winRoas&&r.spend?(r.g/r.spend).toFixed(2):"",state.winS?r.spend.toFixed(2):"",r.bk,r.ar,q(cr.preview||""),q(cr.post||""),q(cr.ig||""),q(cr.thumb||"")].join(",")); });
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+L.join("\n")],{type:"text/csv"})); a.download=(winHead().replace(/ · /g," - ")+".csv").replace(/[\\/:*?"<>|]/g,""); a.click(); toast("Winners list downloaded"); };
+$("winN").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; state.wn=+b.dataset.n; try{ localStorage.setItem("agp_wn",state.wn); }catch(x){} state.anim=false; renderAds(compute()); sortable($("adsTbl")); };
 $("taliGroup").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; state.tg=b.dataset.g; state.anim=true; renderAds(compute()); sortable($("adsTbl")); };
 $("taliFilter").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; state.tf=b.dataset.f; state.anim=false; renderAds(compute()); sortable($("adsTbl")); };
 var tqT; $("taliQ").oninput=function(){ var v=this.value; clearTimeout(tqT); tqT=setTimeout(function(){ state.tq=v; state.anim=false; renderAds(compute()); sortable($("adsTbl")); },160); };
@@ -1112,7 +1138,7 @@ $("taliCsv").onclick=function(){
   if(!state.data) return; var d=state.data, X=taliData(), lines;
   function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
   if(state.tg==="branch") lines=[["Branch","Bookings","With AD ID","No AD ID","Gross","Gross from ads","Gross no AD ID"].join(",")].concat(X.branches.map(function(b){ return [q(b.name),b.bk,b.bk-b.ni,b.ni,b.g.toFixed(2),b.tg.toFixed(2),b.ng.toFixed(2)].join(","); }));
-  else { var rows=state.taliRows||X.rows; lines=[["Ad ID","Ad","Campaign","Ad set","Ad spend","Gross","ROAS","Sales","Promo","Messages","Bookings","Arrived","Branches","Ad preview link","FB post"].join(",")].concat(rows.map(function(r){ var cr=crOf(r.id)||{}; return [q(r.id),q(r.name),q(r.campaign),q(r.adset),r.spend.toFixed(2),r.g.toFixed(2),r.spend?(r.g/r.spend).toFixed(2):"",r.s.toFixed(2),r.pr.toFixed(2),r.msgs,r.bk,r.ar,q(Object.keys(r.brs).map(function(b){return d.branches[b]+" "+r.brs[b];}).join("; ")),q(cr.preview||""),q(cr.post||"")].join(","); })); }
+  else { var rows=state.taliRows||X.rows; lines=[["Ad ID","Ad","Campaign","Ad set","Ad spend","Gross","ROAS","Sales","Promo","Messages","Bookings","Arrived","Branches","Ad preview link","FB post","Post ID"].join(",")].concat(rows.map(function(r){ var cr=crOf(r.id)||{}; return ['="'+r.id+'"',q(r.name),q(r.campaign),q(r.adset),r.spend.toFixed(2),r.g.toFixed(2),r.spend?(r.g/r.spend).toFixed(2):"",r.s.toFixed(2),r.pr.toFixed(2),r.msgs,r.bk,r.ar,q(Object.keys(r.brs).map(function(b){return d.branches[b]+" "+r.brs[b];}).join("; ")),q(cr.preview||""),q(cr.post||""),q((postId(cr)||{}).full||"")].join(","); })); }
   var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=("Tali Data "+d.client.name+" "+d.range.from+" to "+d.range.to+".csv").replace(/[\\/:*?"<>|]/g,""); a.click();
 };
 
