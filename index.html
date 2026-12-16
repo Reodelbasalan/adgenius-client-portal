@@ -258,6 +258,10 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
 .check .it:hover{border-color:var(--accent);transform:translateX(2px)}
 .check .it b{display:block;margin-bottom:2px}
 .check .ic{font-size:16px;line-height:1.2}
+.check .rows{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.check .rows b{display:block;margin-bottom:2px}
+.check .rows .tbl{max-height:360px;margin-top:10px;border:1px solid var(--line);border-radius:10px}
+.check .rows th:nth-child(2),.check .rows td:nth-child(2),.check .rows th:nth-child(3),.check .rows td:nth-child(3){text-align:left}
 .heat td.c{font-size:12.5px;transition:transform .15s,box-shadow .15s}
 .heat td.c:hover{box-shadow:inset 0 0 0 2px var(--accent);position:relative;z-index:2}
 .heat .colhl{background:var(--hover)}
@@ -1209,12 +1213,28 @@ function renderChecks(X){
   var items=[];
   c.otherPage.forEach(function(o){ items.push(['⚠','Page is “'+esc(o.page)+'” on '+o.rows+' row(s)', peso(o.g)+' of gross is not counted under any brand. Set the right Page on Monday.']); });
   (c.byAd||[]).forEach(function(o){ items.push(['✓','Page is “'+esc(o.page)+'” on '+o.rows+' row(s), counted under '+esc(o.brand), peso(o.g)+' of gross. The AD ID belongs to '+esc(o.brand)+'’s ad account, so the portal counts it there. Set the Page on Monday to keep it clean.']); });
+  (c.byBranch||[]).forEach(function(o){ items.push(['✓','Rows counted by branch: Page is “'+esc(o.page)+'” on '+o.rows+' row(s) at '+esc(o.branch)+', counted under '+esc(o.brand), peso(o.g)+' of gross. Only '+esc(o.brand)+' uses '+esc(o.branch)+' on Monday, so the portal counts it there. Set the Page on Monday to keep it clean.']); });
   if(c.noDate) items.push(['⚠',c.noDate+' row(s) have no Appointment Date','They are not counted on any day. Fill in the date on Monday.']);
   c.merged.forEach(function(m){ items.push(['🔗','“'+esc(m.name)+'” is spelled '+Object.keys(m.labels).length+' ways', Object.keys(m.labels).map(function(k){return '“'+esc(k)+'” ('+m.labels[k]+')';}).join(", ")+'. The portal counts them as one branch; use one spelling on Monday.']); });
   X.branches.filter(function(b){ return b.ni>0; }).sort(function(a,b){return b.ng-a.ng;}).forEach(function(b){ items.push(['🏷',esc(b.name)+': '+b.ni+' booking(s) without AD ID', peso(b.ng)+' of gross can’t be matched to an ad. Fill in the AD ID on Monday.']); });
   if(!items.length) items.push(['✅','Monday data looks clean','Every row has a brand, a date and an AD ID.']);
   box.style.display="";
-  $("checkList").innerHTML=items.map(function(x){ return '<div class="it"><span class="ic">'+x[0]+'</span><div><b>'+x[1]+'</b><span class="muted" style="font-size:12.5px">'+x[2]+'</span></div></div>'; }).join("");
+  $("checkList").innerHTML=items.map(function(x){ return '<div class="it"><span class="ic">'+x[0]+'</span><div><b>'+x[1]+'</b><span class="muted" style="font-size:12.5px">'+x[2]+'</span></div></div>'; }).join("")+noPageTable(c);
+}
+// rows still with no brand Page (newer servers only): one Monday link per row so the Page can be set
+function noPageTable(c){
+  var rows=Array.isArray(c.noPageRows)?c.noPageRows:[];
+  if(!rows.length) return '';
+  var total=Number(c.noPageTotal)||rows.length;
+  var body=rows.map(function(r){
+    var u=String(r.url||""), link=/^https:\/\/[a-z0-9-]+\.monday\.com\//i.test(u)
+      ? '<a href="'+esc(u)+'" target="_blank" rel="noopener">Open in Monday ↗</a>'
+      : '<span class="muted">Item '+esc(r.item)+(r.boardId?' · board '+esc(r.boardId):'')+'</span>';
+    var dt=/^\d{4}-\d{2}-\d{2}$/.test(r.date||"")?short(r.date):esc(r.date);
+    return '<tr><td>'+dt+'</td><td>'+(r.branch?esc(r.branch):'<span class="muted">No Store Location</span>')+'</td><td>'+esc(r.page)+'</td><td class="num">'+peso(Number(r.g)||0)+'</td><td>'+link+'</td></tr>';
+  }).join("");
+  return '<div class="rows"><b>Rows with no brand Page — set the Page on Monday</b><span class="muted" style="font-size:12.5px">'+int(total)+' row(s) in these dates have no brand Page, and neither the AD ID nor the branch can tell the brand (a shared branch, no Store Location, or an AD ID from another ad account), so they are not counted under any brand.'+(total>rows.length?' Showing the newest '+int(rows.length)+' of '+int(total)+'.':'')+'</span>'+
+    '<div class="tbl"><table><thead><tr><th>Date</th><th>Branch</th><th>Page</th><th>Gross</th><th>Monday</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
 }
 function winHead(){ var d=state.data, rg=d.range; return "Top "+state.winRows.length+" winning ads · "+d.client.name+(state.brand>=0?" · "+d.client.brands[state.brand].page:"")+(state.branch>=0?" · "+d.branches[state.branch]:"")+" · "+rg.from+" to "+rg.to; }
 $("winCopy").onclick=function(){ if(!state.winRows) return;
