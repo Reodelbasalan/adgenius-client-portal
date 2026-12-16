@@ -1,6 +1,7 @@
 /* AdGenius Client Portal · Download report
    Builds A4 landscape pages from the numbers on screen (same brand / branch / dates),
-   compares them with the period just before, and saves them as a PDF through the browser. */
+   compares them with the period just before, and saves them as a PDF through the browser.
+   Meta-only view (brands with no Monday sales): spend, messages and leads pages only, no sales pages. */
 (function(){
 var A = window.AGP; if(!A) return;
 function $(id){ return document.getElementById(id); }
@@ -31,15 +32,18 @@ function chunk(a,n){ var o=[]; for(var i=0;i<a.length;i+=n) o.push(a.slice(i,i+n
 function snap(data, branchIdx){
   var s=A.state, d0=s.data, b0=s.branch, out;
   s.data=data; s.branch=branchIdx;
-  try{ var C=A.compute(); out={C:C, X:A.taliData(), BB:A.brandBranchRows(C)}; }
+  try{ var C=A.compute(); out={C:C, X:A.taliData(), BB:A.brandBranchRows(C), MR:A.metaAdRows?A.metaAdRows():[]}; }
   finally{ s.data=d0; s.branch=b0; }
   return out;
 }
+// ROAS / cost per booking use only the spend of brands with Monday sales (sspend = spend unless Meta-only brands are in view)
 function metrics(C){
-  var T=C.T, n=C.days.length||1;
+  var T=C.T, n=C.days.length||1, res=T.msgs+T.leads;
   return { g:T.g, bk:T.bk, ar:T.ar, pc:T.pc, spend:T.spend, msgs:T.msgs, perDay:T.g/n,
-    show:ratio(T.ar,T.bk), aov:ratio(T.g,T.pc), roas:C.spendOk?ratio(T.g,T.spend):NaN,
-    cpb:C.spendOk?ratio(T.spend,T.bk):NaN, cpm:C.spendOk?ratio(T.spend,T.msgs):NaN, spendOk:C.spendOk };
+    show:ratio(T.ar,T.bk), aov:ratio(T.g,T.pc), roas:C.spendOk?ratio(T.g,T.sspend):NaN,
+    cpb:C.spendOk?ratio(T.sspend,T.bk):NaN, cpm:C.spendOk?ratio(T.spend,T.msgs):NaN, spendOk:C.spendOk,
+    meta:!!C.meta, mixed:!!C.mixed, leads:T.leads, res:res, cpl:C.spendOk?ratio(T.spend,T.leads):NaN, cpr:C.spendOk?ratio(T.spend,res):NaN,
+    spendDay:T.spend/n, msgsDay:T.msgs/n, leadsDay:T.leads/n };
 }
 
 // ---------- data ----------
@@ -58,9 +62,9 @@ function page(d, title, body, cls){
   return '<section class="rpage'+(cls?" "+cls:"")+'">'+
     (cls==="cover"?'':'<header class="rhead"><div class="rlogo">'+logoHtml(d)+'<span>'+esc(d.client.name)+'</span></div><div class="rtitle">'+esc(title)+'</div><div class="rmeta">'+esc(rangeTxt)+'</div></header>')+
     '<div class="rbody">'+body+'</div>'+
-    '<footer class="rfoot"><span>'+esc(scopeTxt)+' · Sales from Monday.com · Ad spend from Meta Ads</span><span class="pg"></span></footer></section>';
+    '<footer class="rfoot"><span>'+esc(scopeTxt)+' · '+esc(srcTxt)+'</span><span class="pg"></span></footer></section>';
 }
-var rangeTxt="", scopeTxt="";
+var rangeTxt="", scopeTxt="", srcTxt="Sales from Monday.com · Ad spend from Meta Ads";
 
 function coverPage(d, M, P){
   function st(label, v, c){ return '<div class="stat"><span>'+label+'</span><b>'+v+'</b><i class="'+(c?c.cls:"flat")+'">'+(c&&c.txt!=="—"?c.txt+" vs last period":"&nbsp;")+'</i></div>'; }
@@ -93,13 +97,14 @@ function comparePage(d, M, P, prevRange){
     if(M.spendOk&&isFinite(M.cpb)&&isFinite(P.cpb)) hl.push(['Cost per booking '+peso(M.cpb), M.cpb<=P.cpb?"Cheaper than last period ("+peso(P.cpb)+").":"Higher than last period ("+peso(P.cpb)+")."]);
   } else hl.push(["No comparison","The period before these dates could not be loaded."]);
   return page(d,"This period vs last period",
-    '<div class="note">Last period = the same number of days just before: '+esc(prevRange)+'.'+(recent(d)?' The last 1–2 days may still be getting encoded on Monday, so they can look low.':'')+'</div>'+
+    '<div class="note">Last period = the same number of days just before: '+esc(prevRange)+'.'+(recent(d)?' The last 1–2 days may still be getting encoded on Monday, so they can look low.':'')+(M.mixed?' ROAS and cost per booking use only the ad spend of brands with Monday sales; ad spend shows all brands.':'')+'</div>'+
     '<div class="rcmp"><div>'+t+'</div><div class="rhl"><h4>Highlights</h4>'+hl.map(function(h){ return '<div class="it"><b>'+esc(h[0])+'</b><span>'+esc(h[1])+'</span></div>'; }).join("")+'</div></div>');
 }
 
 // monthly target (when set) + the funnel from message to paying client
 function targetFunnelPage(d, C){
-  var I=A.targetInfo?A.targetInfo(C):null, T=C.T, S=C.spendOk, top=T.msgs+T.leads, body="";
+  var I=A.targetInfo?A.targetInfo(C):null, T0=C.T, S=C.spendOk, body="";
+  var T=Object.assign({},T0,{msgs:T0.smsgs,leads:T0.sleads,spend:T0.sspend}), top=T.msgs+T.leads; // bookings come only from brands with Monday sales
   var hasT=I&&!I.off;
   if(hasT){
     var full=I.done===I.dim, mn=A.title(new Date(Date.UTC(+I.m.slice(0,4),+I.m.slice(5,7)-1,1)).toLocaleDateString("en-PH",{month:"long",timeZone:"UTC"}));
@@ -121,8 +126,8 @@ function targetFunnelPage(d, C){
 }
 
 function trendPage(d, C, M){
-  var days=C.days, W=1043, H=470, pl=70, pr=12, pt=12, pb=34, iw=W-pl-pr, ih=H-pt-pb;
-  var mx=0; days.forEach(function(x){ mx=Math.max(mx,x.g,C.spendOk?x.spend:0); });
+  var days=C.days, W=1043, H=470, pl=70, pr=12, pt=12, pb=34, iw=W-pl-pr, ih=H-pt-pb, sk=C.mixed?"sspend":"spend";
+  var mx=0; days.forEach(function(x){ mx=Math.max(mx,x.g,C.spendOk?x[sk]:0); });
   var top=A.niceMax(mx||1), n=days.length, bw=iw/n, svg='';
   for(var k=0;k<=4;k++){ var v=top*k/4, y=pt+ih-ih*k/4;
     svg+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--line2)" stroke-width="1"/><text x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" style="fill:var(--ink3)">'+A.pesoK(v)+'</text>'; }
@@ -130,7 +135,7 @@ function trendPage(d, C, M){
   days.forEach(function(x,i){ var h=x.g/top*ih, X=pl+i*bw+bw*0.18, w=Math.max(2,bw*0.64);
     if(h>0) svg+='<rect x="'+X.toFixed(1)+'" y="'+(pt+ih-h).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+Math.min(4,w/2)+'" style="fill:var(--accent)"/>';
     if(i%step===0) svg+='<text x="'+(pl+i*bw+bw/2).toFixed(1)+'" y="'+(H-12)+'" text-anchor="middle" font-size="11" style="fill:var(--ink3)">'+A.short(x.d)+'</text>'; });
-  if(C.spendOk){ var pts=days.map(function(x,i){ return (pl+i*bw+bw/2).toFixed(1)+","+(pt+ih-x.spend/top*ih).toFixed(1); }).join(" ");
+  if(C.spendOk){ var pts=days.map(function(x,i){ return (pl+i*bw+bw/2).toFixed(1)+","+(pt+ih-x[sk]/top*ih).toFixed(1); }).join(" ");
     svg+='<polyline points="'+pts+'" fill="none" style="stroke:var(--spend)" stroke-width="2" stroke-linejoin="round"/>'; }
   var best=days.slice().sort(function(a,b){return b.g-a.g;})[0]||{g:0,d:d.range.from};
   var bkBest=days.slice().sort(function(a,b){return b.bk-a.bk;})[0]||{bk:0,d:d.range.from};
@@ -142,7 +147,7 @@ function trendPage(d, C, M){
     '<div class="rtile"><span>Most bookings</span><b>'+int(bkBest.bk)+'</b><i>'+esc(A.nice(bkBest.d))+'</i></div>'+
     '<div class="rtile"><span>Strongest weekday</span><b>'+DOW[bw2]+'</b><i>'+(dn[bw2]?peso(dow[bw2]/dn[bw2])+" average gross":"&nbsp;")+'</i></div></div>';
   return page(d,"Daily sales trend",
-    '<div class="rlegend"><span><i style="background:var(--accent)"></i>Gross sales</span>'+(C.spendOk?'<span><i style="background:var(--spend);height:3px;vertical-align:3px"></i>Ad spend</span>':'<span class="note">Ad spend is per brand, so it shows only when all branches are picked.</span>')+'</div>'+
+    '<div class="rlegend"><span><i style="background:var(--accent)"></i>Gross sales</span>'+(C.spendOk?'<span><i style="background:var(--spend);height:3px;vertical-align:3px"></i>'+(C.mixed?'Ad spend of brands with sales':'Ad spend')+'</span>':'<span class="note">Ad spend is per brand, so it shows only when all branches are picked.</span>')+'</div>'+
     '<div class="rchart"><svg viewBox="0 0 '+W+' '+H+'" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Gross sales per day">'+svg+'</svg></div>'+tiles);
 }
 
@@ -191,7 +196,7 @@ function campaignPage(d, X, roasOk){
   return page(d,"Campaign summary",
     '<table><thead><tr><th>Campaign</th><th>Ads</th><th>Ad spend</th><th>Gross</th><th>ROAS</th><th>Bookings</th><th>Arrived</th><th>Cost / booking</th></tr></thead><tbody>'+
     top.map(function(c){ return row(c); }).join("")+row({name:"All campaigns",spend:T.spend,g:T.g,bk:T.bk,ar:T.ar,ads:T.ads},"tot")+'</tbody></table>'+
-    '<div class="note">Gross and bookings here are only the ones with an AD ID on Monday. Ads = ads with spend in these dates.'+(roasOk?'':' Ad spend is per brand, so it shows only when all branches are picked.')+'</div>');
+    '<div class="note">Gross and bookings here are only the ones with an AD ID on Monday. Ads = ads with spend in these dates.'+(roasOk?'':' Ad spend is per brand, so it shows only when all branches are picked.')+(A.mixedView&&A.mixedView()?' Meta-only brands (no Monday sales) are not in this table.':'')+'</div>');
 }
 
 function healthPage(d, C, X){
@@ -248,6 +253,126 @@ function nextSteps(d, C, X, M, P, roasOk){
     out.slice(0,10).map(function(o){ return '<div class="it '+o[0]+'"><em>'+o[1]+'</em><b>'+esc(o[2])+'</b><span>'+esc(o[3])+'</span></div>'; }).join("")+'</div>');
 }
 
+// ---------- Meta-only pages (brands with no Monday sales) ----------
+function p2(v){ return isFinite(v)?peso(v,2):"—"; }
+function hasL(M,P){ return M.leads>0||!!(P&&P.leads>0); }
+function hasM(M,P){ return M.msgs>0||!!(P&&P.msgs>0)||!hasL(M,P); }
+function metaCover(d, M, P){
+  function st(label, v, c){ return '<div class="stat"><span>'+label+'</span><b>'+v+'</b><i class="'+(c?c.cls:"flat")+'">'+(c&&c.txt!=="—"?c.txt+" vs last period":"&nbsp;")+'</i></div>'; }
+  var L=hasL(M,P), Ms=hasM(M,P);
+  var s=st("Ad spend", peso(M.spend), P&&change(M.spend,P.spend,"num","none"));
+  if(Ms) s+=st("Messages", int(M.msgs), P&&change(M.msgs,P.msgs,"num","up"))+st("Cost per message", p2(M.cpm), P&&change(M.cpm,P.cpm,"num","down"));
+  if(L) s+=st("Leads", int(M.leads), P&&change(M.leads,P.leads,"num","up"))+(Ms?"":st("Cost per lead", p2(M.cpl), P&&change(M.cpl,P.cpl,"num","down")));
+  if(!L) s+=st("Messages per day", (Math.round(M.msgsDay*10)/10).toLocaleString("en-PH"), P&&change(M.msgsDay,P.msgsDay,"num","up"));
+  if(!Ms) s+=st("Leads per day", (Math.round(M.leadsDay*10)/10).toLocaleString("en-PH"), P&&change(M.leadsDay,P.leadsDay,"num","up"));
+  var logo = d.client.logo ? '<img class="clogo" src="'+esc(d.client.logo)+'" alt="">' : '<img class="clogo" src="adgenius-logo.png" alt="">';
+  return page(d,"",
+    logo+'<div class="kick">Ads report</div><h1>'+esc(d.client.name)+'</h1>'+
+    '<div class="per">'+esc(rangeTxt)+(scopeTxt!==d.client.name?' · '+esc(scopeTxt.replace(d.client.name+" · ","")):'')+'</div>'+
+    '<div class="stats">'+s+'</div>'+
+    '<div class="src">Prepared by AdGenius on '+esc(new Date().toLocaleDateString("en-PH",{month:"long",day:"numeric",year:"numeric"}))+' · '+esc(srcTxt)+'</div>',"cover");
+}
+function metaCompare(d, M, P, prevRange){
+  var L=hasL(M,P), Ms=hasM(M,P), one=function(v){ return isFinite(v)?(Math.round(v*10)/10).toLocaleString("en-PH"):"—"; };
+  var rows=[["Ad spend","spend",peso,"num","none"],["Ad spend per day","spendDay",peso,"num","none"]];
+  if(Ms) rows.push(["Messages","msgs",int,"num","up"],["Messages per day","msgsDay",one,"num","up"],["Cost per message","cpm",p2,"num","down"]);
+  if(L) rows.push(["Leads","leads",int,"num","up"],["Cost per lead","cpl",p2,"num","down"]);
+  if(L&&Ms) rows.push(["Messages & leads","res",int,"num","up"],["Cost per message or lead","cpr",p2,"num","down"]);
+  var t='<table><thead><tr><th>Metric</th><th>This period</th><th>Last period</th><th>Change</th></tr></thead><tbody>'+
+    rows.map(function(r){ var c=P?change(M[r[1]],P[r[1]],r[3],r[4]):{txt:"—",cls:"flat"};
+      return '<tr><td class="l">'+r[0]+'</td><td class="n">'+r[2](M[r[1]])+'</td><td class="n">'+(P?r[2](P[r[1]]):"—")+'</td><td class="n '+c.cls+'">'+c.txt+'</td></tr>'; }).join("")+'</tbody></table>';
+  var hl=[];
+  if(P){
+    if(Ms){ var cm=change(M.msgs,P.msgs,"num","up");
+      hl.push(['Messages '+(M.msgs>=P.msgs?"up":"down")+(cm.txt!=="—"&&cm.txt!=="new"?' '+cm.txt.replace(/[▲▼] /,""):""), int(Math.abs(M.msgs-P.msgs))+(M.msgs>=P.msgs?" more":" fewer")+" conversations than "+prevRange+" ("+int(P.msgs)+")."]);
+      if(isFinite(M.cpm)&&isFinite(P.cpm)) hl.push(['Cost per message '+p2(P.cpm)+' → '+p2(M.cpm), M.cpm<=P.cpm?"Each conversation cost less than last period.":"Each conversation cost more than last period."]); }
+    if(L){ hl.push(['Leads '+int(P.leads)+' → '+int(M.leads), M.leads>=P.leads?"More lead forms than last period.":"Fewer lead forms than last period."]);
+      if(isFinite(M.cpl)&&isFinite(P.cpl)) hl.push(['Cost per lead '+p2(M.cpl), M.cpl<=P.cpl?"Cheaper than last period ("+p2(P.cpl)+").":"Higher than last period ("+p2(P.cpl)+")."]); }
+    hl.push(['Ad spend '+peso(M.spend), (M.spend>=P.spend?"Up from ":"Down from ")+peso(P.spend)+" last period."]);
+  } else hl.push(["No comparison","The period before these dates could not be loaded."]);
+  return page(d,"This period vs last period",
+    '<div class="note">Last period = the same number of days just before: '+esc(prevRange)+'. Messages = conversations started; leads = lead forms sent. Both come from Meta.</div>'+
+    '<div class="rcmp"><div>'+t+'</div><div class="rhl"><h4>Highlights</h4>'+hl.map(function(h){ return '<div class="it"><b>'+esc(h[0])+'</b><span>'+esc(h[1])+'</span></div>'; }).join("")+'</div></div>');
+}
+// daily spend (bars, ₱ on the left) and messages (line, count on the right)
+function metaTrend(d, C, M){
+  var days=C.days, L=M.leads>0, useL=L&&!M.msgs, lk=useL?"leads":"msgs", ll=useL?"Leads":"Messages";
+  var W=1043, H=470, pl=70, pr=46, pt=12, pb=34, iw=W-pl-pr, ih=H-pt-pb;
+  var smax=A.niceMax(days.reduce(function(m,x){ return Math.max(m,x.spend); },0)||1), mmax=A.niceMax(days.reduce(function(m,x){ return Math.max(m,x[lk]); },0)||1);
+  var n=days.length, bw=iw/n, svg='';
+  for(var k=0;k<=4;k++){ var y=pt+ih-ih*k/4;
+    svg+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--line2)" stroke-width="1"/><text x="'+(pl-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" style="fill:var(--ink3)">'+A.pesoK(smax*k/4)+'</text><text x="'+(W-pr+8)+'" y="'+(y+4)+'" text-anchor="start" font-size="11" style="fill:var(--ink3)">'+int(mmax*k/4)+'</text>'; }
+  var step=Math.ceil(n/16);
+  days.forEach(function(x,i){ var h=x.spend/smax*ih, X=pl+i*bw+bw*0.18, w=Math.max(2,bw*0.64);
+    if(h>0) svg+='<rect x="'+X.toFixed(1)+'" y="'+(pt+ih-h).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+Math.min(4,w/2)+'" style="fill:var(--spend)"/>';
+    if(i%step===0) svg+='<text x="'+(pl+i*bw+bw/2).toFixed(1)+'" y="'+(H-12)+'" text-anchor="middle" font-size="11" style="fill:var(--ink3)">'+A.short(x.d)+'</text>'; });
+  svg+='<polyline points="'+days.map(function(x,i){ return (pl+i*bw+bw/2).toFixed(1)+","+(pt+ih-x[lk]/mmax*ih).toFixed(1); }).join(" ")+'" fill="none" style="stroke:var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>';
+  var most=days.slice().sort(function(a,b){ return b[lk]-a[lk]; })[0]||{d:d.range.from};
+  var cheap=days.filter(function(x){ return x[lk]>0&&x.spend>0; }).sort(function(a,b){ return a.spend/a[lk]-b.spend/b[lk]; })[0];
+  var dow=[0,0,0,0,0,0,0], dn=[0,0,0,0,0,0,0]; days.forEach(function(x){ var w=A.parse(x.d).getUTCDay(); dow[w]+=x[lk]; dn[w]++; });
+  var bw2=0; for(var i=1;i<7;i++) if(dn[i]&&dow[i]/dn[i]>dow[bw2]/(dn[bw2]||1)) bw2=i;
+  var tiles='<div class="rtiles">'+
+    '<div class="rtile"><span>Most '+ll.toLowerCase()+'</span><b>'+int(most[lk]||0)+'</b><i>'+esc(A.nice(most.d))+'</i></div>'+
+    '<div class="rtile"><span>Ad spend per day</span><b>'+peso(M.spendDay)+'</b><i>'+int(days.length)+' days</i></div>'+
+    '<div class="rtile"><span>Cheapest day</span><b>'+(cheap?p2(cheap.spend/cheap[lk]):"—")+'</b><i>'+(cheap?esc(A.nice(cheap.d))+' · per '+(useL?"lead":"message"):"&nbsp;")+'</i></div>'+
+    '<div class="rtile"><span>Strongest weekday</span><b>'+(M[lk]?DOW[bw2]:"—")+'</b><i>'+(M[lk]&&dn[bw2]?(Math.round(dow[bw2]/dn[bw2]*10)/10)+" "+ll.toLowerCase()+" a day on average":"&nbsp;")+'</i></div></div>';
+  return page(d,"Daily ad spend and "+ll.toLowerCase(),
+    '<div class="rlegend"><span><i style="background:var(--spend)"></i>Ad spend (left)</span><span><i style="background:var(--accent);height:3px;vertical-align:3px"></i>'+ll+' (right)</span></div>'+
+    '<div class="rchart"><svg viewBox="0 0 '+W+' '+H+'" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Ad spend and '+ll.toLowerCase()+' per day">'+svg+'</svg></div>'+tiles);
+}
+function metaWinners(d, MR){
+  var w=MR.filter(function(r){ return r.res>0; }).slice(0,6);
+  if(!w.length) return "";
+  var cards=w.map(function(r,i){ var cr=A.crOf(r.id)||{}, p=A.postId(cr), useL=r.leads>0&&!r.msgs;
+    return '<div class="rwin"><div class="im">'+(cr.thumb?'<img src="'+esc(cr.thumb)+'" alt="">':'No preview')+'<b>#'+(i+1)+'</b></div><div class="bd">'+
+      '<div class="nm">'+esc(r.name)+'</div><div class="sm">'+esc(r.campaign)+'</div><div class="sm">'+esc(r.adset)+'</div>'+
+      '<div class="st"><div><span>'+(useL?"Leads":"Messages")+'</span><b>'+int(useL?r.leads:r.msgs)+'</b></div><div><span>Cost each</span><b>'+p2(ratio(r.spend,useL?r.leads:r.msgs))+'</b></div><div><span>Spend</span><b>'+A.pesoK(r.spend)+'</b></div><div><span>'+(useL?"Messages":"Leads")+'</span><b>'+int(useL?r.msgs:r.leads)+'</b></div></div>'+
+      (p?'<div class="sm">Post ID: '+esc(p.full)+'</div>':'')+
+      '<div class="lk">'+(cr.preview?'<a href="'+esc(cr.preview)+'">View ad ↗</a>':'')+(cr.post?'<a href="'+esc(cr.post)+'">FB post ↗</a>':'')+(cr.ig?'<a href="'+esc(cr.ig)+'">IG ↗</a>':'')+'</div>'+
+    '</div></div>'; }).join("");
+  return page(d,"Top creatives by messages",'<div class="note">Ranked by messages + leads from Meta, then ad spend. Links open the ad preview or post.</div><div class="rwins">'+cards+'</div>');
+}
+function metaCampaigns(d, MR){
+  var list=(A.metaCamps?A.metaCamps(MR):[]).filter(function(c){ return c.spend>0||c.res>0; });
+  if(!list.length) return "";
+  var L=list.some(function(c){ return c.leads>0; }), Ms=list.some(function(c){ return c.msgs>0; })||!L;
+  var top=list.slice(0,14), rest=list.slice(14), mx=Math.max.apply(null,top.map(function(c){ return c.res; }))||1;
+  function add(o,c){ o.spend+=c.spend; o.msgs+=c.msgs; o.leads+=c.leads; o.res+=c.res; o.n+=c.n; return o; }
+  if(rest.length) top.push(rest.reduce(add,{name:"Other "+rest.length+" campaigns",spend:0,msgs:0,leads:0,res:0,n:0,other:true}));
+  var T=list.reduce(add,{spend:0,msgs:0,leads:0,res:0,n:0});
+  function row(c,cls){ return '<tr'+(cls?' class="'+cls+'"':'')+'><td class="l"><span class="ell">'+esc(c.name)+'</span></td><td class="n">'+int(c.n)+'</td><td class="n">'+peso(c.spend)+'</td>'+
+    (Ms?'<td class="n">'+(cls||c.other?'':'<span class="sbar" style="width:'+Math.max(2,Math.round(c.res/mx*60))+'px"></span>')+int(c.msgs)+'</td><td class="n">'+p2(ratio(c.spend,c.msgs))+'</td>':'')+
+    (L?'<td class="n">'+int(c.leads)+'</td><td class="n">'+p2(ratio(c.spend,c.leads))+'</td>':'')+'</tr>'; }
+  return page(d,"Campaign summary",
+    '<table><thead><tr><th>Campaign</th><th>Ads</th><th>Ad spend</th>'+(Ms?'<th>Messages</th><th>Cost / message</th>':'')+(L?'<th>Leads</th><th>Cost / lead</th>':'')+'</tr></thead><tbody>'+
+    top.map(function(c){ return row(c); }).join("")+row({name:"All campaigns",spend:T.spend,msgs:T.msgs,leads:T.leads,res:T.res,n:T.n},"tot")+'</tbody></table>'+
+    '<div class="note">From Meta ads in these dates. Ads = ads with spend or results.</div>');
+}
+function metaNext(d, C, MR, M, P){
+  var out=[], run=MR.filter(function(r){ return r.spend>0; }), useL=M.leads>0&&!M.msgs, unit=useL?"lead":"message";
+  var cpr=isFinite(M.cpr)?M.cpr:NaN;
+  if(P){
+    if(isFinite(M.cpm)&&isFinite(P.cpm)&&P.cpm>0&&(M.cpm-P.cpm)/P.cpm>=0.2) out.push(["watch","Watch","Cost per message is up "+Math.round((M.cpm-P.cpm)/P.cpm*100)+"%",p2(P.cpm)+" → "+p2(M.cpm)+". Usually creative fatigue: test 2–3 new hooks based on the top ad."]);
+    else if(isFinite(M.cpm)&&isFinite(P.cpm)&&P.cpm>0&&(P.cpm-M.cpm)/P.cpm>=0.15) out.push(["scale","Keep","Cost per message is down "+Math.round((P.cpm-M.cpm)/P.cpm*100)+"%",p2(P.cpm)+" → "+p2(M.cpm)+". Keep the top ads running and scale slowly (20–30% every 3 days)."]);
+    if(isFinite(M.cpl)&&isFinite(P.cpl)&&P.cpl>0&&(M.cpl-P.cpl)/P.cpl>=0.2) out.push(["watch","Watch","Cost per lead is up "+Math.round((M.cpl-P.cpl)/P.cpl*100)+"%",p2(P.cpl)+" → "+p2(M.cpl)+". Check the lead form and refresh the creative."]);
+    var cm=P.msgs?(M.msgs-P.msgs)/P.msgs:0;
+    if(!useL&&cm<=-0.1&&P.msgs>=10) out.push(["watch","Watch","Messages are down "+Math.round(-cm*100)+"% vs last period","Look at which ads dropped first and check if a top ad was paused or ran out of budget."]);
+    else if(!useL&&cm>=0.1&&M.msgs>=10) out.push(["scale","Keep","Messages are up "+Math.round(cm*100)+"% vs last period","Reply fast: answer every new message within 5 minutes so more of them turn into bookings."]);
+  }
+  run.filter(function(r){ return r.res>=5&&isFinite(cpr)&&r.spend/r.res<=cpr*0.8; }).sort(function(a,b){ return b.res-a.res; }).slice(0,3).forEach(function(r){
+    out.push(["scale","Scale","Give more budget to “"+r.name+"”", int(r.res)+" "+(r.leads&&r.msgs?"messages and leads":r.leads?"leads":"messages")+" at "+p2(r.spend/r.res)+" each (average "+p2(cpr)+"). Raise its budget 20–30% and make 2 fresh versions of this creative."]); });
+  run.filter(function(r){ return r.spend>=1000&&r.res===0; }).sort(function(a,b){ return b.spend-a.spend; }).slice(0,3).forEach(function(r){
+    out.push(["fix","Fix","Check “"+r.name+"”", peso(r.spend)+" spent with 0 messages and 0 leads. Pause it or swap the creative and hook."]); });
+  var tot=M.res, w=MR.filter(function(r){ return r.res>0; });
+  if(w.length>1&&tot>0&&w[0].res/tot>=0.4) out.push(["watch","Watch","One ad brings "+pctTxt(w[0].res/tot)+" of all "+unit+"s","Make 2–3 variations of “"+w[0].name+"” now, so results don’t drop when it gets tired."]);
+  var days=C.days, lk=useL?"leads":"msgs", dow=[0,0,0,0,0,0,0], dn=[0,0,0,0,0,0,0]; days.forEach(function(x){ var k=A.parse(x.d).getUTCDay(); dow[k]+=x[lk]; dn[k]++; });
+  var bd=0; for(var i=1;i<7;i++) if(dn[i]&&dow[i]/dn[i]>dow[bd]/(dn[bd]||1)) bd=i;
+  if(days.length>=14&&M[lk]>0) out.push(["scale","Plan",DOW[bd]+"s bring the most "+unit+"s","About "+(Math.round(dow[bd]/(dn[bd]||1)*10)/10)+" a day. Keep the page staffed to reply fast on that day."]);
+  if(!out.length) out.push(["watch","Note","Not enough data yet","Pick a longer date range (at least 14 days) for clearer next steps."]);
+  return page(d,"Next steps",'<div class="note">Made from the Meta numbers in this report. Our team uses these as the plan for the next period.</div><div class="rrec">'+
+    out.slice(0,10).map(function(o){ return '<div class="it '+o[0]+'"><em>'+o[1]+'</em><b>'+esc(o[2])+'</b><span>'+esc(o[3])+'</span></div>'; }).join("")+'</div>');
+}
+
 // ---------- build + show ----------
 function ensureBox(){
   var box=$("rpt"); if(box) return box;
@@ -282,12 +407,16 @@ function openReport(){
     try{
       var s=A.state, B=s.brand, R=s.branch;
       rangeTxt=niceRange(d.range.from,d.range.to);
-      scopeTxt=d.client.name+(B>=0&&d.client.brands.length>1?" · "+A.title(d.client.brands[B].page):"")+(R>=0?" · "+d.branches[R]:"");
+      scopeTxt=d.client.name+(B>=0&&d.client.brands.length>1?" · "+A.bname(d.client.brands[B]):"")+(R>=0?" · "+d.branches[R]:"");
       var cur=snap(d,R), M=metrics(cur.C), P=null, prevRange="";
+      srcTxt=M.meta?"Ad spend, messages and leads from Meta Ads":"Sales from Monday.com · Ad spend from Meta Ads";
       if(prev){ var pr=R>=0?prev.branches.indexOf(d.branches[R]):-1; if(R>=0&&pr<0) pr=prev.branches.length; P=metrics(snap(prev,pr).C); prevRange=niceRange(prev.range.from,prev.range.to); }
       else { var len=Math.round((A.parse(d.range.to)-A.parse(d.range.from))/864e5)+1, pt=A.addDays(d.range.from,-1); prevRange=niceRange(A.addDays(pt,-(len-1)),pt); }
       var roasOk=!d.client.branchLock&&R<0;
-      var pages=[coverPage(d,M,P), comparePage(d,M,P,prevRange), targetFunnelPage(d,cur.C), trendPage(d,cur.C,M)]
+      var pages=M.meta
+        // Meta-only: no sales, target, funnel, branch or data-health pages
+        ? [metaCover(d,M,P), metaCompare(d,M,P,prevRange), metaTrend(d,cur.C,M), metaWinners(d,cur.MR), metaCampaigns(d,cur.MR), metaNext(d,cur.C,cur.MR,M,P)].filter(Boolean)
+        : [coverPage(d,M,P), comparePage(d,M,P,prevRange), targetFunnelPage(d,cur.C), trendPage(d,cur.C,M)]
         .concat(branchPages(d,cur.C,cur.BB))
         .concat([winnersPage(d,cur.X,roasOk), campaignPage(d,cur.X,roasOk), healthPage(d,cur.C,cur.X), nextSteps(d,cur.C,cur.X,M,P,roasOk)])
         .filter(Boolean);

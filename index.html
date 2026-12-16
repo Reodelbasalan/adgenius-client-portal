@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="report.css?v=2">
+<link rel="stylesheet" href="report.css?v=3">
 <script>try{var t=localStorage.getItem("agp_theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <style>
 *{box-sizing:border-box}
@@ -70,8 +70,8 @@ th.sec,td.sec{color:var(--ink3);font-size:12.5px}
 .wname{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12.5px}
 .wname span{color:var(--ink3);font-size:11px}
 #winCard .card-h .hint{display:block;margin-top:3px}
-#winN button{padding:6px 12px;text-align:center;transition:color .25s,background-color .25s}
-#winN button.on{background:var(--accent);box-shadow:0 4px 14px var(--glow)}
+#winN button,#mWinN button{padding:6px 12px;text-align:center;transition:color .25s,background-color .25s}
+#winN button.on,#mWinN button.on{background:var(--accent);box-shadow:0 4px 14px var(--glow)}
 .winbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media (max-width:620px){.winbar{width:100%}.winbar .ctl{flex:1 1 0}.winbar .seg{flex:1 1 100%}.winbar .seg button{flex:1}}
 .wname div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
@@ -376,7 +376,7 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
     <div class="foot">
       <div class="adminbox" id="adminBox" style="display:none"><div class="lab">🔑 Admin · view as</div><select class="ctl" id="viewAs" aria-label="View as customer"></select></div>
       <div class="themes"><div class="lab">Theme <span id="themeName">Cocoon</span></div><div class="sw" id="sw"></div></div>
-      <div class="who"><b id="whoName">—</b><span>Sales from Monday · Ad spend from Meta</span></div>
+      <div class="who"><b id="whoName">—</b><span id="whoSrc">Sales from Monday · Ad spend from Meta</span></div>
       <div id="updated">—</div>
       <button class="logout" id="logoutBtn" style="display:none">Log out</button>
       <div class="powered"><img src="adgenius-logo.png" alt=""><span>Powered by <b style="color:var(--ink)">AdGenius</b></span></div>
@@ -421,9 +421,18 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
         <div class="card reveal" id="tgtCard" style="--i:9"><div class="card-h"><h3 id="tgtTitle">Monthly target</h3><span class="hint" id="tgtHint"></span></div><div id="tgt"></div></div>
         <div class="card reveal" id="funCard" style="--i:9"><div class="card-h"><h3>From message to sale</h3><span class="hint" id="funHint">Bookings count every lead source on Monday</span></div><div id="fun"></div></div>
       </div>
-      <div class="grid two" style="margin-top:14px">
+      <div class="grid two" id="salesRow" style="margin-top:14px">
         <div class="card reveal" style="--i:9"><div class="card-h"><h3>Sales per branch</h3><span class="hint">Click a branch to filter</span></div><div class="tbl" id="branchRank"></div></div>
         <div class="card reveal" style="--i:10"><div class="card-h"><h3 id="sideTitle">Where bookings come from</h3><span class="hint" id="sideHint">Lead source on Monday</span></div><div class="tbl" id="sideTbl"></div></div>
+      </div>
+      <!-- Meta-only brands (no Monday sales): top ads by messages/leads + campaigns, instead of the sales cards -->
+      <div class="card reveal" id="mTopCard" style="margin-top:14px;--i:9;display:none">
+        <div class="card-h"><div><h3>Top ads</h3><span class="hint">Most messages and leads from Meta · copy names, post ID or open the creative</span></div><div class="winbar"><button class="ctl" id="mWinCopy" title="Copy the list to paste in Messenger, Viber or a doc">⧉ Copy list</button><button class="ctl" id="mWinDl" title="Download the list with links as a spreadsheet (CSV)">⬇ Download</button><div class="seg" id="mWinN" aria-label="How many top ads to show"><button data-n="3">Top 3</button><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button></div></div></div>
+        <div class="wins" id="mWinList"></div>
+      </div>
+      <div class="grid two" id="mRow" style="margin-top:14px;display:none">
+        <div class="card reveal" style="--i:10"><div class="card-h"><h3>Campaigns</h3><span class="hint">Spend, messages and leads from Meta</span></div><div class="tbl" id="mCamp"></div></div>
+        <div class="card reveal" id="mBrandCard" style="--i:10"><div class="card-h"><h3>Per brand</h3><span class="hint">Click a brand to filter</span></div><div class="tbl" id="mBrand"></div></div>
       </div>
     </section>
 
@@ -449,11 +458,11 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
     <section class="view" id="v-ads">
       <div class="grid kpis" id="taliCards"></div>
       <div class="card reveal" id="winCard" style="margin-top:14px;--i:5;display:none">
-        <div class="card-h"><div><h3>Top winning ads</h3><span class="hint">Most gross (sales) from Monday, matched by AD ID · copy names, post ID or open the creative</span></div><div class="winbar"><button class="ctl" id="winCopy" title="Copy the list to paste in Messenger, Viber or a doc">⧉ Copy list</button><button class="ctl" id="winDl" title="Download the list with links as a spreadsheet (CSV)">⬇ Download</button><div class="seg" id="winN" aria-label="How many winners to show"><button data-n="3">Top 3</button><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button></div></div></div>
+        <div class="card-h"><div><h3 id="winTitle">Top winning ads</h3><span class="hint" id="winHint">Most gross (sales) from Monday, matched by AD ID · copy names, post ID or open the creative</span></div><div class="winbar"><button class="ctl" id="winCopy" title="Copy the list to paste in Messenger, Viber or a doc">⧉ Copy list</button><button class="ctl" id="winDl" title="Download the list with links as a spreadsheet (CSV)">⬇ Download</button><div class="seg" id="winN" aria-label="How many winners to show"><button data-n="3">Top 3</button><button data-n="6">6</button><button data-n="9">9</button><button data-n="12">12</button></div></div></div>
         <div class="wins" id="winList"></div>
       </div>
       <div class="card reveal" style="margin-top:14px;--i:5">
-        <div class="card-h"><h3 id="taliTitle">Ads + sales match</h3><span class="hint">Monday sales matched to each Meta ad by the AD ID</span></div>
+        <div class="card-h"><h3 id="taliTitle">Ads + sales match</h3><span class="hint" id="taliHint">Monday sales matched to each Meta ad by the AD ID</span></div>
         <div class="toolbar">
           <div class="seg" id="taliGroup"><button data-g="ad" class="on">Per ad</button><button data-g="campaign">Per campaign</button><button data-g="branch">Per branch</button></div>
           <div class="seg" id="taliFilter"><button data-f="matched" class="on">With sales</button><button data-f="nomatch">No sales</button><button data-f="all">All</button></div>
@@ -504,6 +513,14 @@ function short(s){ var d=parse(s); return MON[d.getUTCMonth()]+" "+d.getUTCDate(
 function roasPill(r){ if(!(r>0)) return '<span class="muted">—</span>'; var c=r>=8?"good":r>=3?"warn":"bad"; var ic=c==="good"?"▲":c==="warn"?"■":"▼"; return '<span class="pill '+c+'" title="'+(c==="good"?"Strong":c==="warn"?"OK":"Low")+' return"><span aria-hidden="true" style="font-size:8px">'+ic+'</span>'+r.toFixed(2)+'</span>'; }
 function title(s){ return String(s).toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase();}); }
 function cssv(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+// ---------- Meta-only brands (client.brands[i].meta): Meta ad accounts, no Monday sales ----------
+function isMetaB(p){ var b=state.data&&state.data.client.brands[p]; return !!(b&&b.meta); }
+function bname(b){ return b.meta ? String(b.page) : title(b.page); } // Meta-only names stay as typed
+// every brand in view is Meta only: no sales parts at all
+function metaView(){ var d=state.data; if(!d) return false; var bs=d.client.brands, B=state.brand; if(B>=0) return !!(bs[B]&&bs[B].meta); return bs.length>0&&bs.every(function(b){ return b.meta; }); }
+// all brands picked and some are Meta only, some have sales: ROAS etc. use only the sales brands' spend
+function mixedView(){ var d=state.data; if(!d||state.brand>=0) return false; var bs=d.client.brands; return bs.some(function(b){ return b.meta; })&&bs.some(function(b){ return !b.meta; }); }
+function ratio0(a,b){ return b>0&&isFinite(a)?a/b:0; }
 
 // ---------- count-up ----------
 function countUp(root){
@@ -708,7 +725,7 @@ function tint(c,p){ return toHex(hex(c).map(function(v){return v+(255-v)*p;})); 
 function fillBrandSel(){
   var b=state.data.client.brands, s=$("brandSel");
   if(b.length<2){ s.style.display="none"; state.brand=-1; return; }
-  s.style.display=""; s.innerHTML='<option value="-1">All brands</option>'+b.map(function(x,i){return '<option value="'+i+'">'+esc(title(x.page))+'</option>';}).join("");
+  s.style.display=""; s.innerHTML='<option value="-1">All brands</option>'+b.map(function(x,i){return '<option value="'+i+'">'+esc(bname(x))+(x.meta?' (Meta only)':'')+'</option>';}).join("");
   s.value=String(state.brand);
 }
 function fillBranchSel(){
@@ -727,7 +744,8 @@ function compute(){
   var d=state.data, B=state.brand, R=state.branch;
   var spendOk = !d.client.branchLock && R<0 && d.client.brands.some(function(b,i){ return (B<0||B===i) && b.accounts>0; });
   var days={}, list=[];
-  for(var s=d.range.from; s<=d.range.to; s=addDays(s,1)){ days[s]={d:s,g:0,s:0,pr:0,ap:0,bi:0,bk:0,ar:0,pc:0,pa:0,spend:0,msgs:0,leads:0}; list.push(days[s]); }
+  // sspend/smsgs/sleads = only brands with Monday sales (not Meta-only), for ROAS, cost per booking and the funnel
+  for(var s=d.range.from; s<=d.range.to; s=addDays(s,1)){ days[s]={d:s,g:0,s:0,pr:0,ap:0,bi:0,bk:0,ar:0,pc:0,pa:0,spend:0,msgs:0,leads:0,sspend:0,smsgs:0,sleads:0}; list.push(days[s]); }
   var br={}, brand={};
   d.cells.forEach(function(c){
     if(B>=0&&c.p!==B) return; if(R>=0&&c.br!==R) return;
@@ -735,19 +753,21 @@ function compute(){
     ["g","s","pr","ap","bi","bk","ar","pc","pa"].forEach(function(k){ x[k]+=c[k]||0; });
     var b=br[c.br]||(br[c.br]={i:c.br,name:d.branches[c.br],g:0,bk:0,ar:0,pc:0,ng:0,ni:0,days:{},pages:{}});
     b.g+=c.g; b.bk+=c.bk; b.ar+=c.ar; b.pc+=c.pc; b.ng+=(c.ng||0); b.ni+=(c.ni||0); b.days[c.d]=(b.days[c.d]||0)+c.g; b.pages[c.p]=(b.pages[c.p]||0)+c.g;
-    var q=brand[c.p]||(brand[c.p]={p:c.p,g:0,bk:0,ar:0,pc:0,spend:0,msgs:0}); q.g+=c.g; q.bk+=c.bk; q.ar+=c.ar; q.pc+=c.pc;
+    var q=brand[c.p]||(brand[c.p]={p:c.p,g:0,bk:0,ar:0,pc:0,spend:0,msgs:0,leads:0,meta:isMetaB(c.p)}); q.g+=c.g; q.bk+=c.bk; q.ar+=c.ar; q.pc+=c.pc;
   });
   d.spend.forEach(function(r){
     if(B>=0&&r.p!==B) return;
-    var q=brand[r.p]||(brand[r.p]={p:r.p,g:0,bk:0,ar:0,pc:0,spend:0,msgs:0}); q.spend+=r.spend; q.msgs+=r.msgs;
+    var q=brand[r.p]||(brand[r.p]={p:r.p,g:0,bk:0,ar:0,pc:0,spend:0,msgs:0,leads:0,meta:isMetaB(r.p)}); q.spend+=r.spend; q.msgs+=r.msgs; q.leads+=(r.leads||0);
     if(!spendOk) return; var x=days[r.d]; if(!x) return; x.spend+=r.spend; x.msgs+=r.msgs; x.leads+=r.leads;
+    if(!isMetaB(r.p)){ x.sspend+=r.spend; x.smsgs+=r.msgs; x.sleads+=r.leads; }
   });
-  list.forEach(function(x){ x.roas=x.spend>0?x.g/x.spend:0; x.cpb=x.bk&&x.spend?x.spend/x.bk:0; x.aov=x.pc?x.g/x.pc:0; x.cpm=x.msgs&&x.spend?x.spend/x.msgs:0; x.cpa=x.ar&&x.spend?x.spend/x.ar:0; });
-  var T={g:0,s:0,pr:0,ap:0,bi:0,bk:0,ar:0,pc:0,pa:0,spend:0,msgs:0,leads:0};
+  list.forEach(function(x){ x.roas=x.sspend>0?x.g/x.sspend:0; x.cpb=x.bk&&x.sspend?x.sspend/x.bk:0; x.aov=x.pc?x.g/x.pc:0; x.cpm=x.msgs&&x.spend?x.spend/x.msgs:0; x.cpa=x.ar&&x.sspend?x.sspend/x.ar:0;
+    x.res=x.msgs+x.leads; x.cpl=x.leads&&x.spend?x.spend/x.leads:0; x.cpr=x.res&&x.spend?x.spend/x.res:0; });
+  var T={g:0,s:0,pr:0,ap:0,bi:0,bk:0,ar:0,pc:0,pa:0,spend:0,msgs:0,leads:0,sspend:0,smsgs:0,sleads:0};
   list.forEach(function(x){ Object.keys(T).forEach(function(k){ T[k]+=x[k]; }); });
   var src={};
   d.sources.forEach(function(o){ if(B>=0&&o.p!==B) return; if(R>=0&&o.br!==R) return; var z=src[o.name]||(src[o.name]={name:o.name,g:0,bk:0}); z.g+=o.g; z.bk+=o.bk; });
-  return { days:list, byDay:days, T:T, spendOk:spendOk, hasPa:d.cells.some(function(c){ return c.pa!==undefined; }),
+  return { days:list, byDay:days, T:T, spendOk:spendOk, meta:metaView(), mixed:mixedView(), hasPa:d.cells.some(function(c){ return c.pa!==undefined; }),
     branches:Object.keys(br).map(function(k){return br[k];}).sort(function(a,b){return b.g-a.g;}),
     brands:Object.keys(brand).map(function(k){return brand[k];}).sort(function(a,b){return b.g-a.g;}),
     sources:Object.keys(src).map(function(k){return src[k];}).sort(function(a,b){return b.bk-a.bk;}) };
@@ -757,13 +777,20 @@ function compute(){
 function render(){
   if(!state.data) return;
   var d=state.data, C=compute();
+  // Meta-only view: no Branches tab, no branch filter
+  var brBtn=$("nav").querySelector('button[data-v="branches"]'); brBtn.style.display=C.meta?"none":"";
+  $("branchSel").style.display=C.meta?"none":"";
+  $("whoSrc").textContent=d.client.brands.length&&d.client.brands.every(function(b){ return b.meta; })?"Ad spend, messages and leads from Meta":"Sales from Monday · Ad spend from Meta";
+  if(C.meta&&state.view==="branches"){ go("dash"); return; }
+  moveNav();
   var lbl = (d.range.from===d.range.to? nice(d.range.from) : nice(d.range.from)+" – "+nice(d.range.to));
   if(state.branch>=0) lbl += " · "+d.branches[state.branch];
-  if(state.brand>=0) lbl += " · "+title(d.client.brands[state.brand].page);
+  if(state.brand>=0) lbl += " · "+bname(d.client.brands[state.brand]);
   $("rangeLabel").textContent=lbl;
   var notes=[];
   if(state.branch>=0 && !d.client.branchLock) notes.push('<div class="note info">ℹ Ad spend is per brand, not per branch, so spend and ROAS are hidden while one branch is picked. Choose “All branches” to see them.</div>');
   if(d.client.branchLock) notes.push('<div class="note info">ℹ This view shows the sales of your branch. Ad spend is reported per brand.</div>');
+  if(C.mixed&&C.spendOk&&C.T.spend>C.T.sspend) notes.push('<div class="note info">ℹ ROAS, cost per booking and the funnel use only the ad spend of brands with Monday sales ('+esc(peso(C.T.sspend))+'). The Meta-only brands’ '+esc(peso(C.T.spend-C.T.sspend))+' is left out so it doesn’t pull them down.</div>');
   d.warnings.forEach(function(w){ notes.push('<div class="note">⚠ '+esc(w)+'</div>'); });
   $("notes").innerHTML=notes.join("");
   if(state.view==="dash") renderDash(C);
@@ -775,21 +802,32 @@ function render(){
 }
 
 // chart metrics: KPI card -> what the chart shows
+// sales:true = needs Monday sales (not in a Meta-only view); meta:true = only in a Meta-only view
 var METRICS = {
-  gross:{label:"Total gross", title:"Gross vs ad spend", line:"g", bars:"spend", fmt:"peso", axis:pesoK},
+  gross:{label:"Total gross", title:"Gross vs ad spend", line:"g", bars:"sspend", barsLabel:function(C){ return C.mixed?"Ad spend (brands with sales)":"Ad spend"; }, fmt:"peso", axis:pesoK, sales:true},
   spend:{label:"Ad spend", title:"Ad spend per day", line:"spend", fmt:"peso", axis:pesoK, color:"--spend", needSpend:true},
-  roas:{label:"ROAS", title:"ROAS per day", line:"roas", fmt:"x", axis:function(v){return v.toFixed(v<10?1:0)+"×";}, needSpend:true},
-  bookings:{label:"Bookings", title:"Bookings vs arrived", line:"ar", lineLabel:"Arrived", bars:"bk", barsLabel:"Bookings", fmt:"int", axis:function(v){return Math.round(v);}},
-  cpb:{label:"Cost per booking", title:"Cost per booking per day", line:"cpb", fmt:"peso", axis:pesoK, needSpend:true},
-  aov:{label:"Average sale (AOV)", title:"Average sale per day", line:"aov", fmt:"peso", axis:pesoK},
+  roas:{label:"ROAS", title:"ROAS per day", line:"roas", fmt:"x", axis:function(v){return v.toFixed(v<10?1:0)+"×";}, needSpend:true, sales:true},
+  bookings:{label:"Bookings", title:"Bookings vs arrived", line:"ar", lineLabel:"Arrived", bars:"bk", barsLabel:"Bookings", fmt:"int", axis:function(v){return Math.round(v);}, sales:true},
+  cpb:{label:"Cost per booking", title:"Cost per booking per day", line:"cpb", fmt:"peso", axis:pesoK, needSpend:true, sales:true},
+  aov:{label:"Average sale (AOV)", title:"Average sale per day", line:"aov", fmt:"peso", axis:pesoK, sales:true},
   msgs:{label:"Messages", title:"Messages per day", line:"msgs", fmt:"int", axis:function(v){return Math.round(v);}, needSpend:true},
-  cpa:{label:"Cost per arrived client", title:"Cost per arrived client per day", line:"cpa", fmt:"peso", axis:pesoK, needSpend:true}
+  cpa:{label:"Cost per arrived client", title:"Cost per arrived client per day", line:"cpa", fmt:"peso", axis:pesoK, needSpend:true, sales:true},
+  // Meta-only view: spend bars (₱, left axis) + messages/leads line (count, right axis)
+  mspend:{label:"Ad spend", title:function(C){ return C.T.msgs||!C.T.leads?"Ad spend and messages per day":"Ad spend and leads per day"; }, bars:"spend", barsLabel:"Ad spend", line:function(C){ return C.T.msgs||!C.T.leads?"msgs":"leads"; }, lineLabel:function(C){ return C.T.msgs||!C.T.leads?"Messages":"Leads"; }, dual:true, barAxis:pesoK, fmt:"int", axis:function(v){return Math.round(v);}, needSpend:true, meta:true},
+  leads:{label:"Leads", title:"Leads per day", line:"leads", fmt:"int", axis:function(v){return Math.round(v);}, needSpend:true, meta:true},
+  res:{label:"Messages & leads", title:"Messages and leads per day", line:"res", fmt:"int", axis:function(v){return Math.round(v);}, needSpend:true, meta:true},
+  cpm:{label:"Cost per message", title:"Cost per message per day", line:"cpm", fmt:"peso2", axis:pesoK, needSpend:true, meta:true},
+  cpl:{label:"Cost per lead", title:"Cost per lead per day", line:"cpl", fmt:"peso2", axis:pesoK, needSpend:true, meta:true},
+  cpr:{label:"Cost per message or lead", title:"Cost per message or lead per day", line:"cpr", fmt:"peso2", axis:pesoK, needSpend:true, meta:true}
 };
+function mval(v,C){ return typeof v==="function"?v(C):v; }
+// keep the picked chart only if it fits the view (sales parts vs Meta-only)
+function fitMetric(C){ var M=METRICS[state.metric]; if(!M||(C.meta&&M.sales)||(!C.meta&&M.meta)) state.metric=C.meta?"mspend":"gross"; if(METRICS[state.metric].needSpend&&!C.spendOk) state.metric="gross"; }
 
 function kpi(key,label,val,fmt,sub,hero,dot,i){
-  var sel=state.metric===key;
+  var sel=state.metric===key, ch=!!METRICS[key]; // no chart for this card = info only
   var v = val===null ? "—" : '<span data-n="'+val+'" data-f="'+fmt+'">'+FMT[fmt](0)+'</span>';
-  return '<div class="card kpi reveal'+(hero?" hero":"")+(sel?" sel":"")+'" style="--i:'+i+'" tabindex="0" role="button" aria-pressed="'+sel+'" data-k="'+key+'"><div class="l">'+(dot?'<span class="dot" style="background:'+dot+'"></span>':'')+label+'</div><div class="v">'+v+'</div><div class="s">'+(sub||"&nbsp;")+'</div></div>';
+  return '<div class="card kpi reveal'+(hero?" hero":"")+(sel?" sel":"")+'" style="--i:'+i+(ch?'':';cursor:default')+'"'+(ch?' tabindex="0" role="button" aria-pressed="'+sel+'"':'')+' data-k="'+key+'"><div class="l">'+(dot?'<span class="dot" style="background:'+dot+'"></span>':'')+label+'</div><div class="v">'+v+'</div><div class="s">'+(sub||"&nbsp;")+'</div></div>';
 }
 function bindKpis(root){
   [].forEach.call(root.querySelectorAll(".kpi"),function(el){
@@ -799,21 +837,26 @@ function bindKpis(root){
 
 function renderDash(C){
   var T=C.T, d=state.data, S=C.spendOk;
-  if(METRICS[state.metric].needSpend && !S) state.metric="gross";
+  fitMetric(C);
+  // Meta-only view: no target, funnel, branch or lead-source cards (no Monday sales)
+  $("tfRow").style.display=C.meta?"none":""; $("salesRow").style.display=C.meta?"none":"";
+  $("mTopCard").style.display="none"; $("mRow").style.display="none";
+  if(C.meta) return renderMetaDash(C);
   var y=addDays(today(),-1), Y=C.byDay[y];
   if(Y && d.range.from!==d.range.to){
     $("yday").innerHTML='<div class="yday reveal"><b>Yesterday · '+short(y)+'</b><span>Gross <strong>'+peso(Y.g)+'</strong></span>'+(S?'<span>Ad spend <strong>'+peso(Y.spend)+'</strong></span><span>ROAS <strong>'+x2(Y.roas)+'</strong></span>':'')+'<span>Bookings <strong>'+int(Y.bk)+'</strong></span><span>Arrived <strong>'+int(Y.ar)+'</strong></span>'+(S?'<span>Messages <strong>'+int(Y.msgs)+'</strong></span>':'')+'</div>';
   } else $("yday").innerHTML="";
-  var roas=S&&T.spend>0?T.g/T.spend:0;
+  // ROAS, cost per booking / arrived: only the spend of brands with Monday sales (= all spend unless Meta-only brands are in view)
+  var roas=S&&T.sspend>0?T.g/T.sspend:0, mx=C.mixed;
   var html=[
     kpi("gross","Total gross",T.g,"peso","Sales "+pesoK(T.s)+" · Promo "+pesoK(T.pr)+(T.ap?" · Adv. "+pesoK(T.ap):""),true,null,0),
-    kpi("spend","Ad spend",S?T.spend:null,"peso",S?"From Meta, filled in daily":"Per brand only",false,"var(--spend)",1),
-    kpi("roas","ROAS",S?roas:null,"x",S?"Gross ÷ ad spend":"Pick all branches",false,null,2),
+    kpi("spend","Ad spend",S?T.spend:null,"peso",S?(mx?"All brands, incl. Meta only":"From Meta, filled in daily"):"Per brand only",false,"var(--spend)",1),
+    kpi("roas","ROAS",S?roas:null,"x",S?(mx?"Gross ÷ spend of brands with sales":"Gross ÷ ad spend"):"Pick all branches",false,null,2),
     kpi("bookings","Bookings",T.bk,"int",int(T.ar)+" arrived"+(T.bk?" · "+Math.round(T.ar/T.bk*100)+"% show-up":""),false,null,3),
-    kpi("cpb","Cost per booking",S&&T.bk?T.spend/T.bk:null,"peso","Ad spend ÷ bookings",false,null,4),
+    kpi("cpb","Cost per booking",S&&T.bk?T.sspend/T.bk:null,"peso",mx?"Spend of brands with sales ÷ bookings":"Ad spend ÷ bookings",false,null,4),
     kpi("aov","Average sale (AOV)",T.pc?T.g/T.pc:null,"peso",int(T.pc)+" paying clients",false,null,5),
     kpi("msgs","Messages",S?T.msgs:null,"int",S&&T.msgs?peso(T.spend/T.msgs,2)+" per message":"Conversations started",false,null,6),
-    kpi("cpa","Cost per arrived client",S&&T.ar?T.spend/T.ar:null,"peso","Ad spend ÷ arrived",false,null,7)
+    kpi("cpa","Cost per arrived client",S&&T.ar?T.sspend/T.ar:null,"peso",mx?"Spend of brands with sales ÷ arrived":"Ad spend ÷ arrived",false,null,7)
   ].join("");
   var k=$("kpis"); k.innerHTML=html; countUp(k); bindKpis(k);
   if(!state.anim) [].forEach.call(document.querySelectorAll("#v-dash .reveal"),function(e){ e.style.animation="none"; });
@@ -828,7 +871,7 @@ function renderDash(C){
   growBars($("branchRank"));
   if(state.data.client.brands.length>1 && state.brand<0){
     $("sideTitle").textContent="Per brand"; $("sideHint").textContent="Click a brand to filter";
-    $("sideTbl").innerHTML='<table><thead><tr><th>Brand</th><th>Gross</th><th>Ad spend</th><th>ROAS</th><th>Bookings</th></tr></thead><tbody>'+C.brands.map(function(b){ var r=b.spend>0?b.g/b.spend:0; return '<tr class="click" data-brand="'+b.p+'"><td>'+esc(title(d.client.brands[b.p].page))+'</td><td class="num">'+peso(b.g)+'</td><td class="num">'+(state.branch<0?peso(b.spend):"—")+'</td><td>'+(state.branch<0?roasPill(r):"—")+'</td><td class="num">'+int(b.bk)+'</td></tr>'; }).join("")+'</tbody></table>';
+    $("sideTbl").innerHTML='<table><thead><tr><th>Brand</th><th>Gross</th><th>Ad spend</th><th>ROAS</th><th>Bookings</th></tr></thead><tbody>'+C.brands.map(function(b){ var r=b.spend>0?b.g/b.spend:0, mo=b.meta, na='<span class="muted">—</span>'; return '<tr class="click" data-brand="'+b.p+'"><td>'+esc(bname(d.client.brands[b.p]))+(mo?' <span class="brtag" title="Meta ad accounts only, no Monday sales">Meta only</span>':'')+'</td><td class="num">'+(mo?na:peso(b.g))+'</td><td class="num">'+(state.branch<0?peso(b.spend):"—")+'</td><td>'+(mo?na:state.branch<0?roasPill(r):"—")+'</td><td class="num">'+(mo?na:int(b.bk))+'</td></tr>'; }).join("")+'</tbody></table>';
   } else {
     $("sideTitle").textContent="Where bookings come from"; $("sideHint").textContent="Lead source on Monday";
     var smax=C.sources.reduce(function(m,o){return Math.max(m,o.bk);},0);
@@ -836,6 +879,93 @@ function renderDash(C){
     growBars($("sideTbl"));
   }
 }
+// ---------- Meta-only view (no Monday sales): spend, messages, leads, top ads ----------
+// per-ad rows of the Meta-only brands in view (one row per AD ID), best first: messages + leads, then spend
+function metaAdRows(){
+  var d=state.data, B=state.brand, seen={}, rows=[];
+  d.ads.forEach(function(a){ if(!isMetaB(a.p)) return; if(B>=0&&a.p!==B) return;
+    var r=seen[a.id]; if(r){ r.spend+=a.spend; r.msgs+=a.msgs||0; r.leads+=a.leads||0; r.imp+=a.imp||0; return; }
+    r={id:a.id,act:a.act||"",name:a.name||("Ad "+a.id),campaign:a.campaign||"",adset:a.adset||"",p:a.p,spend:a.spend,msgs:a.msgs||0,leads:a.leads||0,imp:a.imp||0,found:true,meta:true};
+    seen[a.id]=r; rows.push(r); });
+  rows.forEach(function(r){ r.res=r.msgs+r.leads; });
+  return rows.sort(function(a,b){ return (b.res-a.res)||(b.spend-a.spend); });
+}
+function metaCamps(rows){
+  var cm={}; rows.forEach(function(r){ var k=r.campaign||"(no campaign)"; var c=cm[k]||(cm[k]={id:k,name:k,campaign:"",spend:0,msgs:0,leads:0,imp:0,res:0,n:0,found:true,meta:true}); c.spend+=r.spend; c.msgs+=r.msgs; c.leads+=r.leads; c.imp+=r.imp; c.res+=r.res; c.n++; });
+  return Object.keys(cm).map(function(k){ var c=cm[k]; c.campaign=c.n+" ad"+(c.n>1?"s":""); return c; }).sort(function(a,b){ return (b.res-a.res)||(b.spend-a.spend); });
+}
+function c2(n,d){ return n&&d?peso(n/d,2):"—"; } // cost per (₱ 2 decimals), "—" when nothing to divide
+function renderMetaDash(C){
+  var T=C.T, d=state.data, S=C.spendOk, L=T.leads>0, M=T.msgs>0||!L;
+  var y=addDays(today(),-1), Y=C.byDay[y];
+  if(Y && d.range.from!==d.range.to){
+    $("yday").innerHTML='<div class="yday reveal"><b>Yesterday · '+short(y)+'</b><span>Ad spend <strong>'+peso(Y.spend)+'</strong></span>'+(M?'<span>Messages <strong>'+int(Y.msgs)+'</strong></span><span>Cost per message <strong>'+c2(Y.spend,Y.msgs)+'</strong></span>':'')+(L?'<span>Leads <strong>'+int(Y.leads)+'</strong></span>':'')+'</div>';
+  } else $("yday").innerHTML="";
+  var rows=metaAdRows(), run=rows.filter(function(r){ return r.spend>0; }), won=run.filter(function(r){ return r.res>0; });
+  var k=[kpi("mspend","Ad spend",S?T.spend:null,"peso",S?"From Meta · about "+pesoK(T.spend/Math.max(1,C.days.length))+" a day":"Per brand only",true,"var(--spend)",0)];
+  if(M) k.push(kpi("msgs","Messages",S?T.msgs:null,"int","Conversations started",false,null,1), kpi("cpm","Cost per message",S&&T.msgs?T.spend/T.msgs:null,"peso2","Ad spend ÷ messages",false,null,2));
+  if(L) k.push(kpi("leads","Leads",S?T.leads:null,"int","Lead forms sent",false,null,k.length), kpi("cpl","Cost per lead",S&&T.leads?T.spend/T.leads:null,"peso2","Ad spend ÷ leads",false,null,k.length+1));
+  if(M&&L) k.push(kpi("res","Messages & leads",S?T.msgs+T.leads:null,"int","All results from ads",false,null,k.length), kpi("cpr","Cost per result",S&&(T.msgs+T.leads)?T.spend/(T.msgs+T.leads):null,"peso2","Ad spend ÷ (messages + leads)",false,null,k.length+1));
+  k.push(kpi("adsn","Ads with spend",run.length,"int",run.length?int(won.length)+" brought "+(L&&!T.msgs?"leads":L?"messages or leads":"messages"):"No ad spent in these dates",false,null,k.length));
+  var kp=$("kpis"); kp.innerHTML=k.join(""); countUp(kp); bindKpis(kp);
+  [].forEach.call(document.querySelectorAll("#v-dash .reveal"),function(e){ e.style.animation=state.anim?"":"none"; });
+  drawChart(C, state.anim);
+  // top ads with creatives
+  $("mTopCard").style.display="";
+  var w=rows.filter(function(r){ return r.res>0; }).slice(0,state.wn);
+  state.mWinRows=w;
+  [].forEach.call($("mWinN").children,function(b){ b.classList.toggle("on",+b.dataset.n===state.wn); });
+  $("mWinList").innerHTML=w.length?metaWinHtml(w):'<div class="empty" style="grid-column:1/-1">'+(run.length?"No ad brought messages or leads in these dates yet.":"No ad spend in these dates.")+'</div>';
+  // campaigns + per brand
+  $("mRow").style.display="";
+  var cs=metaCamps(rows).filter(function(c){ return c.spend>0||c.res>0; });
+  $("mCamp").innerHTML=cs.length?metaTable(cs,"Campaign",L,M,true):'<div class="empty">No campaign spend in these dates.</div>'; growBars($("mCamp"));
+  var many=state.brand<0&&d.client.brands.length>1;
+  $("mBrandCard").style.display=many?"":"none"; $("mRow").style.gridTemplateColumns=many?"":"minmax(0,1fr)";
+  if(many) $("mBrand").innerHTML='<table><thead><tr><th>Brand</th><th>Ad spend</th>'+(M?'<th>Messages</th><th>Cost / msg</th>':'')+(L?'<th>Leads</th><th>Cost / lead</th>':'')+'</tr></thead><tbody>'+C.brands.slice().sort(function(a,b){ return b.spend-a.spend; }).map(function(b){ return '<tr class="click" data-brand="'+b.p+'" title="Show only this brand"><td>'+esc(bname(d.client.brands[b.p]))+'</td><td class="num">'+peso(b.spend)+'</td>'+(M?'<td class="num">'+int(b.msgs)+'</td><td class="num">'+c2(b.spend,b.msgs)+'</td>':'')+(L?'<td class="num">'+int(b.leads)+'</td><td class="num">'+c2(b.spend,b.leads)+'</td>':'')+'</tr>'; }).join("")+'</tbody></table>';
+}
+// table of Meta-only rows (ads or campaigns): spend, messages, cost per message, leads, cost per lead
+function metaTable(rows,first,L,M,foot){
+  var smax=rows.reduce(function(m,r){ return Math.max(m,r.spend); },0);
+  var h='<table><thead><tr><th>'+first+'</th><th>Ad spend</th><th></th>'+(M?'<th>Messages</th><th>Cost / msg</th>':'')+(L?'<th>Leads</th><th>Cost / lead</th>':'')+'</tr></thead><tbody>'+rows.map(function(r){
+    return '<tr><td style="white-space:normal;min-width:180px;text-align:left"><b style="font-weight:600">'+esc(r.name)+'</b>'+(r.campaign?'<div class="muted" style="font-size:11.5px">'+esc(r.campaign)+'</div>':'')+'</td>'+cellNum(r.spend,function(v){return peso(v);})+'<td><div class="bar" style="min-width:50px"><i data-w="'+(smax?r.spend/smax*100:0)+'" style="background:var(--spend)"></i></div></td>'+(M?cellNum(r.msgs,int)+cellNum(r.msgs?r.spend/r.msgs:0,function(v){return peso(v,2);}):'')+(L?cellNum(r.leads,int)+cellNum(r.leads?r.spend/r.leads:0,function(v){return peso(v,2);}):'')+'</tr>'; }).join("")+'</tbody>';
+  if(foot){ var sp=sum(rows,"spend"), ms=sum(rows,"msgs"), ld=sum(rows,"leads"); h+='<tfoot><tr><td style="text-align:left">Total ('+rows.length+')</td><td class="num">'+peso(sp)+'</td><td></td>'+(M?'<td class="num">'+int(ms)+'</td><td class="num">'+c2(sp,ms)+'</td>':'')+(L?'<td class="num">'+int(ld)+'</td><td class="num">'+c2(sp,ld)+'</td>':'')+'</tr></tfoot>'; }
+  return h+'</table>';
+}
+// winner cards for Meta-only ads (same look and buttons as the sales winners)
+function metaWinHtml(w){
+  return w.map(function(r,i){
+    var cr=crOf(r.id), pid=postId(cr);
+    return '<div class="win" style="animation:fadeUp .4s both;animation-delay:'+(i*60)+'ms">'+
+      '<div class="wimg'+(cr&&cr.thumb?'':' none')+'"'+(cr&&cr.thumb?' data-zoom="'+esc(r.id)+'"':'')+'>'+(cr&&cr.thumb?'<img loading="lazy" src="'+esc(cr.thumb)+'" alt="Creative of '+esc(r.name)+'">':'<span>No preview yet</span>')+'<b class="rank">#'+(i+1)+'</b></div>'+
+      '<div class="wbody">'+
+        '<div class="wstats">'+(r.msgs||!r.leads?'<div><span>Messages</span><b>'+int(r.msgs)+'</b></div><div><span>Cost / message</span><b>'+c2(r.spend,r.msgs)+'</b></div>':'')+(r.leads?'<div><span>Leads</span><b>'+int(r.leads)+'</b></div><div><span>Cost / lead</span><b>'+c2(r.spend,r.leads)+'</b></div>':'')+'<div><span>Ad spend</span><b>'+peso(r.spend)+'</b></div></div>'+
+        [["Campaign",r.campaign],["Ad set",r.adset],["Ad",r.name]].concat(pid?[["Post ID",pid.full]]:[]).map(function(x){ return '<div class="wname"><span>'+x[0]+'</span><div title="'+esc(x[1])+'">'+esc(x[1]||"—")+'</div>'+(x[1]?'<button data-cpt="'+esc(x[1])+'" title="Copy '+x[0].toLowerCase()+' name">⧉</button>':'')+'</div>'; }).join("")+
+        '<div class="adacts"><button data-cp="'+esc(r.id)+'">⧉ Copy all names</button>'+adLinks(r,cr)+'</div>'+
+      '</div></div>';
+  }).join("");
+}
+function metaWinHead(rows){ var d=state.data, rg=d.range; return "Top "+rows.length+" ads by messages and leads · "+d.client.name+(state.brand>=0?" · "+d.client.brands[state.brand].page:"")+" · "+rg.from+" to "+rg.to; }
+function metaWinCopy(rows){ if(!rows||!rows.length) return;
+  var t=[metaWinHead(rows),"(ranked by messages + leads from Meta, then ad spend)",""];
+  rows.forEach(function(r,i){ var cr=crOf(r.id)||{}, p=postId(cr);
+    t.push("#"+(i+1)+" "+r.name); t.push("Campaign: "+r.campaign); t.push("Ad set: "+r.adset);
+    t.push(int(r.msgs)+" messages"+(r.msgs?" · "+peso(r.spend/r.msgs,2)+" per message":"")+(r.leads?" · "+int(r.leads)+" leads · "+peso(r.spend/r.leads,2)+" per lead":"")+" · Ad spend "+peso(r.spend));
+    t.push("AD ID: "+r.id+(p?" · Post ID: "+p.full:""));
+    if(cr.preview) t.push("Preview: "+cr.preview); if(cr.post) t.push("FB post: "+cr.post); if(cr.ig) t.push("IG: "+cr.ig);
+    t.push(""); });
+  copyText(t.join("\n").trim(),"Top ads list copied · paste it anywhere"); }
+function metaWinCsv(rows){ if(!rows||!rows.length) return;
+  function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+  var L=[["Rank","Ad","Campaign","Ad set","AD ID","Post ID","Messages","Cost per message","Leads","Cost per lead","Ad spend","Impressions","Ad preview link","FB post","IG post","Picture"].join(",")];
+  rows.forEach(function(r,i){ var cr=crOf(r.id)||{}, p=postId(cr);
+    L.push([i+1,q(r.name),q(r.campaign),q(r.adset),'="'+r.id+'"',q(p?p.full:""),r.msgs,r.msgs?(r.spend/r.msgs).toFixed(2):"",r.leads,r.leads?(r.spend/r.leads).toFixed(2):"",r.spend.toFixed(2),r.imp,q(cr.preview||""),q(cr.post||""),q(cr.ig||""),q(cr.thumb||"")].join(",")); });
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.join("\n")],{type:"text/csv"})); a.download=(metaWinHead(rows).replace(/ · /g," - ")+".csv").replace(/[\\/:*?"<>|]/g,""); a.click(); toast("Top ads list downloaded"); }
+$("mWinCopy").onclick=function(){ metaWinCopy(state.mWinRows); };
+$("mWinDl").onclick=function(){ metaWinCsv(state.mWinRows); };
+$("mWinN").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; state.wn=+b.dataset.n; try{ localStorage.setItem("agp_wn",state.wn); }catch(x){} state.anim=false; renderDash(compute()); };
+$("mWinList").addEventListener("click",function(e){ adActs(e); });
+$("mBrand").addEventListener("click",function(e){ var r=e.target.closest("tr[data-brand]"); if(!r) return; state.brand=Number(r.dataset.brand); $("brandSel").value=String(state.brand); fillBranchSel(); render(); });
 // ---------- monthly target + pacing ----------
 function daysIn(m){ return new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate(); }
 // targets are per brand and per month: shown when the dates are one month from its 1st (This month / Last month)
@@ -861,7 +991,7 @@ function targetInfo(C){
     rows.push({k:k,label:f[1],fmt:f[2],target:tg,actual:act,proj:proj,left:left,need:left>0?Math.max(0,tg-act)/left:0,st:st});
   });
   if(!rows.length) return null;
-  var nb=d.client.brands.length;
+  var nb=d.client.brands.filter(function(b){ return !b.meta; }).length; // Meta-only brands never have targets
   return {m:m,dim:dim,done:done,rows:rows,partial:state.brand<0&&nb>1&&tm.length<nb?tm.length:0,of:nb};
 }
 function tfmt(x,v,up){ if(x.fmt==="int") return int(up?Math.ceil(v):Math.round(v)); return peso(Math.round(v)); }
@@ -892,7 +1022,9 @@ function renderTarget(C){
 }
 // ---------- funnel: messages -> bookings -> arrived -> paid ----------
 function renderFunnel(C){
-  var T=C.T, S=C.spendOk, top=T.msgs+T.leads, steps=[];
+  // bookings come only from brands with Monday sales, so messages/leads/spend of Meta-only brands are left out
+  var T0=C.T, S=C.spendOk, steps=[];
+  var T=Object.assign({},T0,{msgs:T0.smsgs,leads:T0.sleads,spend:T0.sspend}), top=T.msgs+T.leads;
   var both=T.leads&&T.msgs;
   if(S&&top>0) steps.push({l:both?"Messages & leads":T.leads?"Leads":"Messages",n:top,c:both?"per message or lead":T.leads?"per lead":"per message",col:"var(--spend)"});
   steps.push({l:"Bookings",n:T.bk,c:"per booking",v:"booked"});
@@ -918,67 +1050,88 @@ function renderFunnel(C){
 // a step below the one before never shows 100% (235 of 236 = 99%, not 100%)
 function stepPct(n,p){ var v=Math.round(n/p*100); return n<p?Math.min(99,v):v; }
 function growBars(root){ var bars=root.querySelectorAll(".bar>i"); requestAnimationFrame(function(){ requestAnimationFrame(function(){ [].forEach.call(bars,function(b){ b.style.width=b.dataset.w+"%"; }); }); }); }
-$("kpis").addEventListener("click",function(e){ var c=e.target.closest(".kpi"); if(!c) return; var k=c.dataset.k; if(METRICS[k].needSpend && !compute().spendOk) return; state.metric=k; [].forEach.call($("kpis").children,function(x){ var on=x.dataset.k===k; x.classList.toggle("sel",on); x.setAttribute("aria-pressed",on); }); drawChart(compute(),true); });
+$("kpis").addEventListener("click",function(e){ var c=e.target.closest(".kpi"); if(!c) return; var k=c.dataset.k; if(!METRICS[k]) return; if(METRICS[k].needSpend && !compute().spendOk) return; state.metric=k; [].forEach.call($("kpis").children,function(x){ var on=x.dataset.k===k; x.classList.toggle("sel",on); x.setAttribute("aria-pressed",on); }); drawChart(compute(),true); });
 $("kpis").addEventListener("keydown",function(e){ if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("kpi")){ e.preventDefault(); e.target.click(); } });
 $("branchRank").addEventListener("click",function(e){ if(e.target.closest("th")) return; var r=e.target.closest("tr[data-br]"); if(r) pickBranch(r,false); });
 $("sideTbl").addEventListener("click",function(e){ var r=e.target.closest("tr[data-brand]"); if(!r) return; state.brand=Number(r.dataset.brand); $("brandSel").value=String(state.brand); fillBranchSel(); render(); });
 
 function niceMax(v){ if(v<=0) return 1; var p=Math.pow(10,Math.floor(Math.log10(v))); var n=v/p; var s=n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10; return s*p; }
 function drawChart(C, animate){
-  var M=METRICS[state.metric];
-  $("chartTitle").textContent=M.title;
+  var M=METRICS[state.metric], LK=mval(M.line,C), BK=M.bars, ttl=mval(M.title,C);
+  $("chartTitle").textContent=ttl;
   var lineColor = M.color ? "var("+M.color+")" : (state.metric==="bookings"?"var(--gross)":"var(--gross)");
   var barColor = "var(--spend)";
-  var lineLabel = M.lineLabel || M.label, barsLabel = M.bars ? (M.barsLabel || "Ad spend") : null;
-  var showBars = M.bars && (M.bars!=="spend" || C.spendOk);
-  $("legend").innerHTML='<span><i style="background:'+lineColor+'"></i>'+lineLabel+'</span>'+(showBars?'<span><i style="background:'+barColor+'"></i>'+barsLabel+'</span>':'');
-  var el=$("chart"), W=Math.max(320,el.clientWidth-28), H=Math.min(330,Math.max(230,W*0.32)), L=56, Rr=12, Tp=18, Bt=28;
+  var lineLabel = mval(M.lineLabel,C) || M.label, barsLabel = BK ? (mval(M.barsLabel,C) || "Ad spend") : null;
+  var showBars = BK && ((BK!=="spend"&&BK!=="sspend") || C.spendOk);
+  var dual = !!(M.dual && showBars); // Meta-only chart: spend bars on the left axis (₱), messages line on its own right axis
+  $("legend").innerHTML='<span><i style="background:'+lineColor+'"></i>'+esc(lineLabel)+'</span>'+(showBars?'<span><i style="background:'+barColor+'"></i>'+esc(barsLabel)+'</span>':'');
+  var el=$("chart"), W=Math.max(320,el.clientWidth-28), H=Math.min(330,Math.max(230,W*0.32)), L=56, Rr=dual?34:12, Tp=18, Bt=28;
   var days=C.days, n=days.length, pw=W-L-Rr, ph=H-Tp-Bt;
-  var max=niceMax(days.reduce(function(m,x){return Math.max(m,x[M.line]||0,showBars?(x[M.bars]||0):0);},0));
+  var max=niceMax(days.reduce(function(m,x){return Math.max(m,x[LK]||0,showBars&&!dual?(x[BK]||0):0);},0));
+  var bmax=dual?niceMax(days.reduce(function(m,x){return Math.max(m,x[BK]||0);},0)):max;
   var step=pw/n, bw=Math.max(3,Math.min(18,step*0.5));
-  function X(i){ return L+step*i+step/2; } function Yv(v){ return Tp+ph-(v/max)*ph; }
+  function X(i){ return L+step*i+step/2; } function Yv(v){ return Tp+ph-(v/max)*ph; } function Yb(v){ return Tp+ph-(v/bmax)*ph; }
   var line=cssv("--line"), ink3=cssv("--ink3"), ink=cssv("--ink"), panel=cssv("--panel");
   var g=[], A=animate&&!REDUCED;
   g.push('<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+lineColor+'" stop-opacity=".28"/><stop offset="1" stop-color="'+lineColor+'" stop-opacity="0"/></linearGradient></defs>');
-  for(var k=0;k<=4;k++){ var v=max*k/4, yy=Yv(v); g.push('<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+line+'" stroke-width="1"'+(k?' stroke-dasharray="2 5"':'')+'/><text x="'+(L-10)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="'+ink3+'" font-family="var(--f-num)">'+M.axis(v)+'</text>'); }
+  for(var k=0;k<=4;k++){ var v=max*k/4, yy=Yv(v); g.push('<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+line+'" stroke-width="1"'+(k?' stroke-dasharray="2 5"':'')+'/><text x="'+(L-10)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="'+ink3+'" font-family="var(--f-num)">'+(dual?M.barAxis(bmax*k/4):M.axis(v))+'</text>'+(dual?'<text x="'+(W-Rr+8)+'" y="'+(yy+4)+'" text-anchor="start" font-size="11" fill="'+ink3+'" font-family="var(--f-num)">'+M.axis(v)+'</text>':'')); }
   var every=Math.ceil(n/Math.max(4,Math.floor(pw/64)));
   days.forEach(function(x,i){ if(i%every===0) g.push('<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="'+ink3+'" font-family="var(--f-num)">'+(n>40?short(x.d):parse(x.d).getUTCDate())+'</text>'); });
-  if(showBars) days.forEach(function(x,i){ var bv=x[M.bars]||0; if(bv<=0) return; var y=Yv(bv), h=Tp+ph-y; var r=Math.min(4,bw/2,h); var x0=X(i)-bw/2, x1=X(i)+bw/2;
+  if(showBars) days.forEach(function(x,i){ var bv=x[BK]||0; if(bv<=0) return; var y=Yb(bv), h=Tp+ph-y; var r=Math.min(4,bw/2,h); var x0=X(i)-bw/2, x1=X(i)+bw/2;
     g.push('<path class="bar-m'+(A?' grow':'')+'" data-i="'+i+'" style="animation-delay:'+(A?Math.min(600,i*18):0)+'ms" d="M'+x0+','+(Tp+ph)+'V'+(y+r)+'Q'+x0+','+y+' '+(x0+r)+','+y+'H'+(x1-r)+'Q'+x1+','+y+' '+x1+','+(y+r)+'V'+(Tp+ph)+'Z" fill="'+barColor+'"/>'); });
-  var pts=days.map(function(x,i){return [X(i),Yv(x[M.line]||0)];});
+  var pts=days.map(function(x,i){return [X(i),Yv(x[LK]||0)];});
   // smooth line (monotone-ish cardinal)
   function path(p){ if(p.length<2) return ""; var s="M"+p[0][0]+","+p[0][1]; for(var i=0;i<p.length-1;i++){ var p0=p[i-1]||p[i], p1=p[i], p2=p[i+1], p3=p[i+2]||p2; var t=.18; var c1x=p1[0]+(p2[0]-p0[0])*t, c1y=p1[1]+(p2[1]-p0[1])*t, c2x=p2[0]-(p3[0]-p1[0])*t, c2y=p2[1]-(p3[1]-p1[1])*t; var lo=Math.min(p1[1],p2[1]), hi=Math.max(p1[1],p2[1]); c1y=Math.max(lo,Math.min(hi,c1y)); c2y=Math.max(lo,Math.min(hi,c2y)); s+="C"+c1x+","+c1y+" "+c2x+","+c2y+" "+p2[0]+","+p2[1]; } return s; }
   if(n>1){ var lp=path(pts); g.push('<path class="'+(A?'fade':'')+'" style="--o:1" d="'+lp+'L'+X(n-1)+','+(Tp+ph)+'L'+X(0)+','+(Tp+ph)+'Z" fill="url(#ga)"/>'); g.push('<path class="'+(A?'draw':'')+'" pathLength="1" d="'+lp+'" fill="none" stroke="'+lineColor+'" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"/>'); }
   else g.push('<circle cx="'+X(0)+'" cy="'+pts[0][1]+'" r="5" fill="'+lineColor+'" stroke="'+panel+'" stroke-width="2"/>');
-  var li=n-1; while(li>0&&!(days[li][M.line]>0)) li--;
-  if(days[li]&&days[li][M.line]>0){ g.push('<circle class="'+(A?'pop':'')+'" cx="'+X(li)+'" cy="'+pts[li][1]+'" r="5" fill="'+lineColor+'" stroke="'+panel+'" stroke-width="2.5"/>'); var tx=Math.min(X(li)+9,W-Rr-70), lab=M.fmt==="peso"?pesoK(days[li][M.line]):FMT[M.fmt](days[li][M.line]); g.push('<g class="'+(A?'pop':'')+'"><rect x="'+(tx-5)+'" y="'+(pts[li][1]-28)+'" width="'+(lab.length*7.4+12)+'" height="20" rx="6" fill="'+panel+'" stroke="'+lineColor+'"/><text x="'+(tx+1)+'" y="'+(pts[li][1]-14)+'" font-size="11.5" font-weight="700" fill="'+ink+'" font-family="var(--f-num)">'+lab+'</text></g>'); }
+  var li=n-1; while(li>0&&!(days[li][LK]>0)) li--;
+  if(days[li]&&days[li][LK]>0){ g.push('<circle class="'+(A?'pop':'')+'" cx="'+X(li)+'" cy="'+pts[li][1]+'" r="5" fill="'+lineColor+'" stroke="'+panel+'" stroke-width="2.5"/>'); var tx=Math.min(X(li)+9,W-Rr-70), lab=M.fmt==="peso"?pesoK(days[li][LK]):FMT[M.fmt](days[li][LK]); g.push('<g class="'+(A?'pop':'')+'"><rect x="'+(tx-5)+'" y="'+(pts[li][1]-28)+'" width="'+(lab.length*7.4+12)+'" height="20" rx="6" fill="'+panel+'" stroke="'+lineColor+'"/><text x="'+(tx+1)+'" y="'+(pts[li][1]-14)+'" font-size="11.5" font-weight="700" fill="'+ink+'" font-family="var(--f-num)">'+lab+'</text></g>'); }
   g.push('<line id="xh" x1="0" x2="0" y1="'+Tp+'" y2="'+(Tp+ph)+'" stroke="'+ink+'" stroke-width="1" stroke-dasharray="3 3" opacity="0"/><circle id="hd" r="5.5" fill="'+lineColor+'" stroke="'+panel+'" stroke-width="2.5" opacity="0" style="transition:cx .12s,cy .12s"/>');
   days.forEach(function(x,i){ g.push('<rect data-i="'+i+'" x="'+(L+step*i)+'" y="'+Tp+'" width="'+step+'" height="'+ph+'" fill="transparent" style="cursor:crosshair"/>'); });
-  el.innerHTML='<svg width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(M.title)+'">'+g.join("")+'</svg><div class="tip" id="tip"></div>';
+  el.innerHTML='<svg width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(ttl)+'">'+g.join("")+'</svg><div class="tip" id="tip"></div>';
   var svg=el.querySelector("svg"), tip=$("tip"), xh=svg.querySelector("#xh"), hd=svg.querySelector("#hd");
   svg.addEventListener("mousemove",function(e){ var r=e.target.closest("rect[data-i]"); if(!r){ hide(); return; } var i=+r.dataset.i, x=days[i];
     svg.classList.add("hovering"); [].forEach.call(svg.querySelectorAll(".bar-m"),function(b){ b.classList.toggle("hl",+b.dataset.i===i); });
     xh.setAttribute("x1",X(i)); xh.setAttribute("x2",X(i)); xh.setAttribute("opacity",.35); hd.setAttribute("cx",X(i)); hd.setAttribute("cy",pts[i][1]); hd.setAttribute("opacity",1);
-    tip.innerHTML='<div class="t">'+nice(x.d)+'</div><div><i style="background:var(--gross)"></i>Gross <b>'+peso(x.g)+'</b></div>'+(C.spendOk?'<div><i style="background:var(--spend)"></i>Ad spend <b>'+peso(x.spend)+'</b></div><div>ROAS <b>'+x2(x.roas)+'</b></div>':'')+'<div>Bookings <b>'+x.bk+'</b> · Arrived <b>'+x.ar+'</b></div>'+(C.spendOk&&x.msgs?'<div>Messages <b>'+x.msgs+'</b></div>':'');
+    if(C.meta) tip.innerHTML='<div class="t">'+nice(x.d)+'</div><div><i style="background:var(--spend)"></i>Ad spend <b>'+peso(x.spend)+'</b></div><div><i style="background:var(--gross)"></i>Messages <b>'+int(x.msgs)+'</b>'+(x.cpm?' · '+peso(x.cpm,2)+' each':'')+'</div>'+(C.T.leads?'<div>Leads <b>'+int(x.leads)+'</b>'+(x.cpl?' · '+peso(x.cpl,2)+' each':'')+'</div>':'');
+    else tip.innerHTML='<div class="t">'+nice(x.d)+'</div><div><i style="background:var(--gross)"></i>Gross <b>'+peso(x.g)+'</b></div>'+(C.spendOk?'<div><i style="background:var(--spend)"></i>Ad spend <b>'+peso(x.spend)+'</b></div><div>ROAS <b>'+x2(x.roas)+'</b></div>':'')+'<div>Bookings <b>'+x.bk+'</b> · Arrived <b>'+x.ar+'</b></div>'+(C.spendOk&&x.msgs?'<div>Messages <b>'+x.msgs+'</b></div>':'');
     tip.classList.add("on"); var tx=X(i)+16; if(tx>W-180) tx=X(i)-186; tip.style.left=tx+"px"; tip.style.top=Math.max(4,Math.min(pts[i][1],H-120)-24)+"px"; });
   function hide(){ tip.classList.remove("on"); xh.setAttribute("opacity",0); hd.setAttribute("opacity",0); svg.classList.remove("hovering"); }
   svg.addEventListener("mouseleave",hide);
 }
 
 function renderSheet(C){
+  if(C.meta) return renderMetaSheet(C);
   var rows=C.days.slice().reverse(), T=C.T, S=C.spendOk;
-  var h='<table><thead><tr><th>Date</th><th>Total gross</th><th>Bookings</th><th>Arrived</th>'+(S?'<th class="sub">Ad spend<small>from Meta</small></th><th>ROAS</th><th>Cost / booking</th>':'')+'<th>AOV</th>'+(S?'<th>Messages</th><th>Cost / message</th>':'')+'</tr></thead><tbody>';
+  var h='<table><thead><tr><th>Date</th><th>Total gross</th><th>Bookings</th><th>Arrived</th>'+(S?'<th class="sub">Ad spend<small>from Meta</small></th>'+(C.mixed?'<th class="sub">ROAS<small>brands with sales</small></th><th class="sub">Cost / booking<small>brands with sales</small></th>':'<th>ROAS</th><th>Cost / booking</th>'):'')+'<th>AOV</th>'+(S?'<th>Messages</th><th>Cost / message</th>':'')+'</tr></thead><tbody>';
   h+=rows.map(function(r,i){ return '<tr class="click'+(state.selDay===r.d?" sel":"")+'" data-d="'+r.d+'" style="animation:fadeUp .4s both;animation-delay:'+(state.anim&&!REDUCED?Math.min(i*22,500):0)+'ms"><td data-v="'+r.d+'">'+nice(r.d)+'</td><td class="num">'+(r.g?int(Math.round(r.g)):'<span class="muted">0</span>')+'</td><td class="num">'+(r.bk||'<span class="muted">—</span>')+'</td><td class="num">'+(r.ar||'<span class="muted">—</span>')+'</td>'+(S?'<td class="num">'+(r.spend?r.spend.toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2}):'<span class="muted">—</span>')+'</td><td>'+roasPill(r.roas)+'</td><td class="num">'+(r.cpb?peso(r.cpb):'<span class="muted">—</span>')+'</td>':'')+'<td class="num">'+(r.aov?peso(r.aov):'<span class="muted">—</span>')+'</td>'+(S?'<td class="num">'+(r.msgs||'<span class="muted">—</span>')+'</td><td class="num">'+(r.cpm?peso(r.cpm,2):'<span class="muted">—</span>')+'</td>':'')+'</tr>'; }).join("");
-  h+='</tbody><tfoot><tr><td>Total</td><td class="num">'+int(Math.round(T.g))+'</td><td class="num">'+int(T.bk)+'</td><td class="num">'+int(T.ar)+'</td>'+(S?'<td class="num">'+T.spend.toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2})+'</td><td>'+roasPill(T.spend>0?T.g/T.spend:0)+'</td><td class="num">'+(T.bk&&T.spend?peso(T.spend/T.bk):"—")+'</td>':'')+'<td class="num">'+(T.pc?peso(T.g/T.pc):"—")+'</td>'+(S?'<td class="num">'+int(T.msgs)+'</td><td class="num">'+(T.msgs?peso(T.spend/T.msgs,2):"—")+'</td>':'')+'</tr></tfoot></table>';
+  h+='</tbody><tfoot><tr><td>Total</td><td class="num">'+int(Math.round(T.g))+'</td><td class="num">'+int(T.bk)+'</td><td class="num">'+int(T.ar)+'</td>'+(S?'<td class="num">'+T.spend.toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2})+'</td><td>'+roasPill(T.sspend>0?T.g/T.sspend:0)+'</td><td class="num">'+(T.bk&&T.sspend?peso(T.sspend/T.bk):"—")+'</td>':'')+'<td class="num">'+(T.pc?peso(T.g/T.pc):"—")+'</td>'+(S?'<td class="num">'+int(T.msgs)+'</td><td class="num">'+(T.msgs?peso(T.spend/T.msgs,2):"—")+'</td>':'')+'</tr></tfoot></table>';
   $("sheet").innerHTML=h;
 }
 $("sheet").addEventListener("click",function(e){ var r=e.target.closest("tr[data-d]"); if(!r) return; state.selDay = state.selDay===r.dataset.d ? null : r.dataset.d; [].forEach.call($("sheet").querySelectorAll("tr[data-d]"),function(x){ x.classList.toggle("sel",x.dataset.d===state.selDay); }); });
 $("csv").onclick=function(){
   if(!state.data) return; var C=compute(), rows=C.days, S=C.spendOk;
+  if(C.meta) return metaCsv(C);
   var head=["Date","Total gross","Bookings","Arrived"].concat(S?["Ad spend","ROAS","Cost per booking"]:[]).concat(["AOV"]).concat(S?["Messages","Cost per message"]:[]);
   var lines=[head.join(",")].concat(rows.map(function(r){ return [r.d,r.g.toFixed(2),r.bk,r.ar].concat(S?[r.spend.toFixed(2),r.roas.toFixed(2),r.cpb.toFixed(2)]:[]).concat([r.aov.toFixed(2)]).concat(S?[r.msgs,r.cpm.toFixed(2)]:[]).join(","); }));
   var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=(state.data.client.name+" "+state.data.range.from+" to "+state.data.range.to+".csv").replace(/[\\/:*?"<>|]/g,""); a.click();
 };
+
+// ---------- Meta-only view: per-day sheet (no sales columns) ----------
+function renderMetaSheet(C){
+  var rows=C.days.slice().reverse(), T=C.T, L=T.leads>0, M=T.msgs>0||!L;
+  function n2(v){ return v.toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function mu(v,f){ return v?f(v):'<span class="muted">—</span>'; }
+  var h='<table><thead><tr><th>Date</th><th class="sub">Ad spend<small>from Meta</small></th>'+(M?'<th>Messages</th><th>Cost / message</th>':'')+(L?'<th>Leads</th><th>Cost / lead</th>':'')+'</tr></thead><tbody>';
+  h+=rows.map(function(r,i){ return '<tr class="click'+(state.selDay===r.d?" sel":"")+'" data-d="'+r.d+'" style="animation:fadeUp .4s both;animation-delay:'+(state.anim&&!REDUCED?Math.min(i*22,500):0)+'ms"><td data-v="'+r.d+'">'+nice(r.d)+'</td><td class="num">'+mu(r.spend,n2)+'</td>'+(M?'<td class="num">'+mu(r.msgs,int)+'</td><td class="num">'+mu(r.cpm,function(v){return peso(v,2);})+'</td>':'')+(L?'<td class="num">'+mu(r.leads,int)+'</td><td class="num">'+mu(r.cpl,function(v){return peso(v,2);})+'</td>':'')+'</tr>'; }).join("");
+  h+='</tbody><tfoot><tr><td>Total</td><td class="num">'+n2(T.spend)+'</td>'+(M?'<td class="num">'+int(T.msgs)+'</td><td class="num">'+(T.msgs?peso(T.spend/T.msgs,2):"—")+'</td>':'')+(L?'<td class="num">'+int(T.leads)+'</td><td class="num">'+(T.leads?peso(T.spend/T.leads,2):"—")+'</td>':'')+'</tr></tfoot></table>';
+  $("sheet").innerHTML=h;
+}
+function metaCsv(C){
+  var head=["Date","Ad spend","Messages","Cost per message","Leads","Cost per lead"];
+  var lines=[head.join(",")].concat(C.days.map(function(r){ return [r.d,r.spend.toFixed(2),r.msgs,r.cpm.toFixed(2),r.leads,r.cpl.toFixed(2)].join(","); }));
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=(state.data.client.name+" "+state.data.range.from+" to "+state.data.range.to+".csv").replace(/[\\/:*?"<>|]/g,""); a.click();
+}
 
 function renderBranches(C){
   var T=C.T, BB=brandBranchRows(C), L=BB.list;
@@ -1087,7 +1240,7 @@ function taliData(){
   d.adSales.forEach(function(a){ if(B>=0&&a.p!==B) return; if(R>=0&&a.br!==R) return;
     var z=sales[a.ad]||(sales[a.ad]={g:0,s:0,pr:0,bk:0,ar:0,pc:0,brs:{}}); z.g+=a.g; z.s+=(a.s||0); z.pr+=(a.pr||0); z.bk+=a.bk; z.ar+=a.ar; z.pc+=(a.pc||0); z.brs[a.br]=(z.brs[a.br]||0)+a.bk; });
   var seen={}, rows=[];
-  d.ads.forEach(function(a){ if(B>=0&&a.p!==B) return; if(seen[a.id]) { var r0=seen[a.id]; r0.spend+=a.spend; r0.msgs+=a.msgs; return; }
+  d.ads.forEach(function(a){ if(B>=0&&a.p!==B) return; if(isMetaB(a.p)) return; /* Meta-only brands: no sales to match */ if(seen[a.id]) { var r0=seen[a.id]; r0.spend+=a.spend; r0.msgs+=a.msgs; return; }
     var z=sales[a.id]||{g:0,s:0,pr:0,bk:0,ar:0,pc:0,brs:{}};
     var r={id:a.id,act:a.act||"",name:a.name||("Ad "+a.id),campaign:a.campaign||"",adset:a.adset||"",p:a.p,spend:a.spend,msgs:a.msgs,g:z.g,s:z.s,pr:z.pr,bk:z.bk,ar:z.ar,pc:z.pc,brs:z.brs,found:true};
     seen[a.id]=r; rows.push(r); });
@@ -1136,8 +1289,11 @@ function renderWinners(rows,S,roasOk){
 }
 function toast(m){ var t=$("toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.className="toast"; t.setAttribute("role","status"); document.body.appendChild(t); } t.textContent=m; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(function(){ t.classList.remove("on"); },1800); }
 function copyText(t,msg){ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(function(){ toast(msg||"Copied"); },function(){ var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy"); toast(msg||"Copied");}catch(e){} ta.remove(); }); }
-function openZoom(id){ var cr=crOf(id); if(!cr||!cr.thumb) return; var r=(state.taliRows||[]).filter(function(x){return x.id===id;})[0]||{name:""}; $("zoomImg").src=cr.thumb; $("zoomCap").textContent=r.name||""; $("zoomLinks").innerHTML=adLinks(r,cr); $("zoom").classList.add("on"); }
+function openZoom(id){ var cr=crOf(id); if(!cr||!cr.thumb) return; var r=rowById(id)||{name:""}; $("zoomImg").src=cr.thumb; $("zoomCap").textContent=r.name||""; $("zoomLinks").innerHTML=adLinks(r,cr); $("zoom").classList.add("on"); }
 function renderAds(C){
+  taliLabels(C.meta);
+  if(C.meta) return renderMetaAds(C);
+  state.winMeta=false;
   var d=state.data, R=state.branch, X=taliData(), T=X.T;
   var S=!d.client.branchLock;           // per-ad spend is known (ads serve every branch)
   var roasOk=S&&R<0;                     // ROAS only against all branches' sales
@@ -1202,10 +1358,72 @@ function renderAds(C){
       h+='</tbody><tfoot><tr><td style="text-align:left">Total ('+rows.length+')</td>'+(S?'<td class="num">'+peso(sum(rows,"spend"))+'</td>':'')+'<td class="num">'+peso(sum(rows,"g"))+'</td><td></td>'+(roasOk?'<td>'+roasPill(sum(rows,"spend")?sum(rows,"g")/sum(rows,"spend"):0)+'</td>':'')+'<td class="num">'+peso(sum(rows,"s"))+'</td><td class="num">'+peso(sum(rows,"pr"))+'</td>'+(S?'<td class="num sec">'+int(sum(rows,"msgs"))+'</td><td class="num sec">'+(sum(rows,"msgs")?peso(sum(rows,"spend")/sum(rows,"msgs"),2):"—")+'</td>':'')+'<td class="num sec">'+int(sum(rows,"bk"))+'</td><td class="num sec">'+int(sum(rows,"ar"))+'</td>'+(S?'<td class="num sec">'+(sum(rows,"msgs")?(sum(rows,"bk")/sum(rows,"msgs")*100).toFixed(1)+"%":"—")+'</td>'+(R<0?'<td class="num sec">'+(sum(rows,"bk")?peso(sum(rows,"spend")/sum(rows,"bk")):"—")+'</td>':''):'')+'<td></td></tr></tfoot></table>';
     }
   }
-  h+='<div class="muted" style="padding:12px 16px;font-size:12px">A sale is matched to an ad when its AD ID is filled in on Monday. Gross = Total Sales + Promo + Advance Payment + Bank Interest. '+(R>=0?"Ad spend covers every branch, so ROAS and CPA are hidden while one branch is picked.":"")+'</div>';
+  h+='<div class="muted" style="padding:12px 16px;font-size:12px">A sale is matched to an ad when its AD ID is filled in on Monday. Gross = Total Sales + Promo + Advance Payment + Bank Interest. '+(C.mixed?"Meta-only brands (no Monday sales) are left out here; pick one in the brand menu to see its ads. ":"")+(R>=0?"Ad spend covers every branch, so ROAS and CPA are hidden while one branch is picked.":"")+'</div>';
   $("adsTbl").innerHTML=h; growBars($("adsTbl"));
   renderChecks(X);
 }
+// ---------- Tali Data, Meta-only view: per-ad spend, messages and leads (no sales match) ----------
+function taliLabels(mv){
+  $("taliGroup").querySelector('[data-g="branch"]').style.display=mv?"none":"";
+  $("taliFilter").querySelector('[data-f="matched"]').textContent=mv?"With results":"With sales";
+  $("taliFilter").querySelector('[data-f="nomatch"]').textContent=mv?"No results":"No sales";
+  $("taliHint").textContent=mv?"Spend, messages and leads per ad from Meta (no Monday sales)":"Monday sales matched to each Meta ad by the AD ID";
+  $("winTitle").textContent=mv?"Top ads by messages":"Top winning ads";
+  $("winHint").textContent=mv?"Most messages and leads from Meta · copy names, post ID or open the creative":"Most gross (sales) from Monday, matched by AD ID · copy names, post ID or open the creative";
+}
+function renderMetaAds(C){
+  var all=metaAdRows(), T={spend:sum(all,"spend"),msgs:sum(all,"msgs"),leads:sum(all,"leads"),imp:sum(all,"imp")}, L=T.leads>0, M=T.msgs>0||!L;
+  var run=all.filter(function(r){ return r.spend>0; }).length, won=all.filter(function(r){ return r.spend>0&&r.res>0; }).length;
+  var rl=L&&!T.msgs?"leads":L?"messages or leads":"messages";
+  if(state.tg==="branch") state.tg="ad";
+  [].forEach.call($("taliGroup").children,function(b){ b.classList.toggle("on",b.dataset.g===state.tg); });
+  [].forEach.call($("taliFilter").children,function(b){ b.classList.toggle("on",b.dataset.f===state.tf); });
+  $("taliFilter").style.display=""; $("taliQ").style.display="";
+  var k=[kpi("t1","Ad spend",T.spend,"peso",int(run)+" ad"+(run===1?"":"s")+" with spend",true,"var(--spend)",0)];
+  if(M) k.push(kpi("t2","Messages",T.msgs,"int","Conversations started",false,null,1), kpi("t3","Cost per message",T.msgs?T.spend/T.msgs:null,"peso2","Ad spend ÷ messages",false,null,2));
+  if(L) k.push(kpi("t6","Leads",T.leads,"int","Lead forms sent",false,null,k.length), kpi("t7","Cost per lead",T.leads?T.spend/T.leads:null,"peso2","Ad spend ÷ leads",false,null,k.length+1));
+  k.push(kpi("t4","Ads with "+rl,won,"int",run?Math.round(won/run*100)+"% of ads with spend":"&nbsp;",false,null,k.length));
+  if(M&&L) k.push(kpi("t5","Messages & leads",T.msgs+T.leads,"int",c2(T.spend,T.msgs+T.leads)+" per result",false,null,k.length), kpi("t8","Impressions",T.imp,"int",T.imp?peso(T.spend/T.imp*1000,2)+" per 1,000 views":"&nbsp;",false,null,k.length+1));
+  $("taliCards").innerHTML=k.join("");
+  [].forEach.call($("taliCards").children,function(c){ c.removeAttribute("role"); c.removeAttribute("tabindex"); c.classList.remove("sel"); c.style.cursor="default"; });
+  countUp($("taliCards")); bindKpis($("taliCards"));
+  var anim=function(i){ return 'style="animation:fadeUp .4s both;animation-delay:'+(state.anim&&!REDUCED?Math.min(i*25,500):0)+'ms"'; };
+  var camp=state.tg==="campaign", rows=camp?metaCamps(all):all;
+  $("taliTitle").textContent=camp?"Campaigns · messages and leads":"Ads · messages and leads";
+  if(state.tf==="matched") rows=rows.filter(function(r){ return r.res>0; });
+  if(state.tf==="nomatch") rows=rows.filter(function(r){ return !(r.res>0); });
+  var q=state.tq.trim().toLowerCase(); if(q) rows=rows.filter(function(r){ return (r.name+" "+r.campaign+" "+(r.adset||"")+" "+r.id).toLowerCase().indexOf(q)>=0; });
+  state.taliRows=rows;
+  var w=camp?[]:rows.filter(function(r){ return r.res>0; }).slice(0,state.wn);
+  if(!w.length) $("winCard").style.display="none";
+  else { $("winCard").style.display=""; state.winRows=w; state.winMeta=true; [].forEach.call($("winN").children,function(b){ b.classList.toggle("on",+b.dataset.n===state.wn); }); $("winList").innerHTML=metaWinHtml(w); }
+  var h;
+  if(!rows.length) h='<div class="empty">'+(state.tf==="matched"?"No ad brought "+rl+" in these dates yet.":"Nothing to show.")+'</div>';
+  else {
+    var smax=rows.reduce(function(m,r){ return Math.max(m,r.spend); },0);
+    h='<table class="adtbl"><thead><tr><th>'+(camp?"Campaign":"Ad")+'</th><th>Ad spend</th><th></th>'+(M?'<th>Messages</th><th>Cost / msg</th>':'')+(L?'<th>Leads</th><th>Cost / lead</th>':'')+'<th class="sec">Impressions</th></tr></thead><tbody>';
+    h+=rows.map(function(r,i){
+      var cr=camp?null:crOf(r.id), pid=postId(cr);
+      return '<tr '+anim(i)+'><td data-v="'+esc((r.name||"").toLowerCase())+'" style="white-space:normal;min-width:240px;max-width:360px;text-align:left"><div class="adcell">'+(cr&&cr.thumb?'<img class="adthumb" loading="lazy" src="'+esc(cr.thumb)+'" alt="" data-zoom="'+esc(r.id)+'">':'')+'<div><b style="font-weight:600">'+esc(r.name)+'</b><div class="muted" style="font-size:11.5px">'+esc(r.campaign)+(r.adset?' · '+esc(r.adset):'')+'</div>'+(camp?'':'<div class="adacts"><button data-cp="'+esc(r.id)+'" title="Copy campaign, ad set and ad name">⧉ Copy names</button>'+(pid?'<button data-cpt="'+esc(pid.full)+'" title="Copy the Facebook post ID (page_post)">⧉ Post ID</button>':'')+adLinks(r,cr)+'</div>')+'</div></div></td>'+
+        cellNum(r.spend,function(v){return peso(v);})+
+        '<td><div class="bar" style="min-width:60px"><i data-w="'+(smax?r.spend/smax*100:0)+'" style="background:var(--spend)"></i></div></td>'+
+        (M?cellNum(r.msgs,function(v){return '<b>'+int(v)+'</b>';})+cellNum(r.msgs?r.spend/r.msgs:0,function(v){return peso(v,2);}):'')+
+        (L?cellNum(r.leads,function(v){return '<b>'+int(v)+'</b>';})+cellNum(r.leads?r.spend/r.leads:0,function(v){return peso(v,2);}):'')+
+        secNum(r.imp,int)+'</tr>'; }).join("");
+    var sp=sum(rows,"spend"), ms=sum(rows,"msgs"), ld=sum(rows,"leads");
+    h+='</tbody><tfoot><tr><td style="text-align:left">Total ('+rows.length+')</td><td class="num">'+peso(sp)+'</td><td></td>'+(M?'<td class="num">'+int(ms)+'</td><td class="num">'+c2(sp,ms)+'</td>':'')+(L?'<td class="num">'+int(ld)+'</td><td class="num">'+c2(sp,ld)+'</td>':'')+'<td class="num sec">'+int(sum(rows,"imp"))+'</td></tr></tfoot></table>';
+  }
+  h+='<div class="muted" style="padding:12px 16px;font-size:12px">Messages = conversations started on Messenger, Instagram or WhatsApp; leads = lead forms sent. Both come from Meta.</div>';
+  $("adsTbl").innerHTML=h; growBars($("adsTbl"));
+  $("checkCard").style.display="none";
+}
+function metaTaliCsv(){
+  var d=state.data, rows=state.taliRows||metaAdRows();
+  function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+  var lines=[["Ad ID","Ad","Campaign","Ad set","Ad spend","Messages","Cost per message","Leads","Cost per lead","Impressions","Ad preview link","FB post","Post ID"].join(",")].concat(rows.map(function(r){ var cr=crOf(r.id)||{}; return ['="'+r.id+'"',q(r.name),q(r.campaign),q(r.adset||""),r.spend.toFixed(2),r.msgs,r.msgs?(r.spend/r.msgs).toFixed(2):"",r.leads,r.leads?(r.spend/r.leads).toFixed(2):"",r.imp,q(cr.preview||""),q(cr.post||""),q((postId(cr)||{}).full||"")].join(","); }));
+  var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download=("Tali Data "+d.client.name+" "+d.range.from+" to "+d.range.to+".csv").replace(/[\\/:*?"<>|]/g,""); a.click();
+}
+function rowById(id){ return (state.taliRows||[]).concat(state.winRows||[],state.mWinRows||[]).filter(function(x){ return x.id===id; })[0]; }
 function sum(rows,k){ return rows.reduce(function(s,r){ return s+(r[k]||0); },0); }
 function renderChecks(X){
   var d=state.data, c=d.checks, box=$("checkCard");
@@ -1237,7 +1455,7 @@ function noPageTable(c){
     '<div class="tbl"><table><thead><tr><th>Date</th><th>Branch</th><th>Page</th><th>Gross</th><th>Monday</th></tr></thead><tbody>'+body+'</tbody></table></div></div>';
 }
 function winHead(){ var d=state.data, rg=d.range; return "Top "+state.winRows.length+" winning ads · "+d.client.name+(state.brand>=0?" · "+d.client.brands[state.brand].page:"")+(state.branch>=0?" · "+d.branches[state.branch]:"")+" · "+rg.from+" to "+rg.to; }
-$("winCopy").onclick=function(){ if(!state.winRows) return;
+$("winCopy").onclick=function(){ if(!state.winRows) return; if(state.winMeta) return metaWinCopy(state.winRows);
   var t=[winHead(),"(ranked by gross from Monday sales matched by AD ID)",""];
   state.winRows.forEach(function(r,i){ var cr=crOf(r.id)||{}, p=postId(cr);
     t.push("#"+(i+1)+" "+r.name);
@@ -1247,7 +1465,7 @@ $("winCopy").onclick=function(){ if(!state.winRows) return;
     if(cr.preview) t.push("Preview: "+cr.preview); if(cr.post) t.push("FB post: "+cr.post); if(cr.ig) t.push("IG: "+cr.ig);
     t.push(""); });
   copyText(t.join("\n").trim(),"Winners list copied · paste it anywhere"); };
-$("winDl").onclick=function(){ if(!state.winRows) return;
+$("winDl").onclick=function(){ if(!state.winRows) return; if(state.winMeta) return metaWinCsv(state.winRows);
   function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
   var L=[["Rank","Ad","Campaign","Ad set","AD ID","Post ID","Gross","ROAS","Ad spend","Bookings","Arrived","Ad preview link","FB post","IG post","Picture"].join(",")];
   state.winRows.forEach(function(r,i){ var cr=crOf(r.id)||{}, p=postId(cr);
@@ -1258,7 +1476,7 @@ $("taliGroup").onclick=function(e){ var b=e.target.closest("button"); if(!b) ret
 $("taliFilter").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; state.tf=b.dataset.f; state.anim=false; renderAds(compute()); sortable($("adsTbl")); };
 var tqT; $("taliQ").oninput=function(){ var v=this.value; clearTimeout(tqT); tqT=setTimeout(function(){ state.tq=v; state.anim=false; renderAds(compute()); sortable($("adsTbl")); },160); };
 function adActs(e){
-  var b=e.target.closest("[data-cp]"); if(b){ var r=(state.taliRows||[]).filter(function(x){return x.id===b.dataset.cp;})[0]; if(r) copyText(namesText(r),"Campaign, ad set and ad name copied"); return true; }
+  var b=e.target.closest("[data-cp]"); if(b){ var r=rowById(b.dataset.cp); if(r) copyText(namesText(r),"Campaign, ad set and ad name copied"); return true; }
   b=e.target.closest("[data-cpt]"); if(b){ copyText(b.dataset.cpt,"Copied"); return true; }
   b=e.target.closest("[data-zoom]"); if(b){ openZoom(b.dataset.zoom); return true; }
   return false;
@@ -1267,7 +1485,8 @@ $("winList").addEventListener("click",adActs);
 $("zoom").onclick=function(e){ if(e.target===this||e.target.closest(".zx")) this.classList.remove("on"); };
 $("adsTbl").addEventListener("click",function(e){ if(adActs(e)) return; var ch=e.target.closest(".chips span[data-br]"); if(ch){ setBranch(Number(ch.dataset.br)); return; } var r=e.target.closest("tr[data-br]"); if(r) setBranch(Number(r.dataset.br)); });
 $("taliCsv").onclick=function(){
-  if(!state.data) return; var d=state.data, X=taliData(), lines;
+  if(!state.data) return; if(metaView()) return metaTaliCsv();
+  var d=state.data, X=taliData(), lines;
   function q(v){ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
   if(state.tg==="branch") lines=[["Branch","Bookings","With AD ID","No AD ID","Gross","Gross from ads","Gross no AD ID"].join(",")].concat(X.branches.map(function(b){ return [q(b.name),b.bk,b.bk-b.ni,b.ni,b.g.toFixed(2),b.tg.toFixed(2),b.ng.toFixed(2)].join(","); }));
   else { var rows=state.taliRows||X.rows; lines=[["Ad ID","Ad","Campaign","Ad set","Ad spend","Gross","ROAS","Sales","Promo","Messages","Bookings","Arrived","Branches","Ad preview link","FB post","Post ID"].join(",")].concat(rows.map(function(r){ var cr=crOf(r.id)||{}; return ['="'+r.id+'"',q(r.name),q(r.campaign),q(r.adset),r.spend.toFixed(2),r.g.toFixed(2),r.spend?(r.g/r.spend).toFixed(2):"",r.s.toFixed(2),r.pr.toFixed(2),r.msgs,r.bk,r.ar,q(Object.keys(r.brs).map(function(b){return d.branches[b]+" "+r.brs[b];}).join("; ")),q(cr.preview||""),q(cr.post||""),q((postId(cr)||{}).full||"")].join(","); })); }
@@ -1277,10 +1496,11 @@ $("taliCsv").onclick=function(){
 var rt; window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(function(){ moveSeg(); moveNav(); if(state.view==="dash"&&state.data) drawChart(compute(),false); },150); });
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ moveSeg(); moveNav(); });
 window.AGP={stepPct:stepPct,targetInfo:targetInfo, state:state, API:API, compute:compute, taliData:taliData, brandBranchRows:brandBranchRows, crOf:crOf, postId:postId,
-  peso:peso, pesoK:pesoK, int:int, esc:esc, nice:nice, short:short, parse:parse, addDays:addDays, title:title, niceMax:niceMax};
+  peso:peso, pesoK:pesoK, int:int, esc:esc, nice:nice, short:short, parse:parse, addDays:addDays, title:title, niceMax:niceMax,
+  metaView:metaView, mixedView:mixedView, metaAdRows:metaAdRows, metaCamps:metaCamps, isMetaB:isMetaB, bname:bname};
 init();
 })();
 </script>
-<script src="report.js?v=4"></script>
+<script src="report.js?v=5"></script>
 </body>
 </html>
