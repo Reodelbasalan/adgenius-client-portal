@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use the Client Portal · AdGenius</title>
+<meta name="description" content="Step-by-step guide to the AdGenius Client Portal: log in, read your numbers, branches, winning ads, reports, and admin tools.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="adgenius-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script>try{var t=localStorage.getItem("agp_theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);background-image:var(--bgfx);background-attachment:fixed;color:var(--ink);font:400 16px/1.65 var(--f-num);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;padding:28px 24px 80px}
+/* table of contents */
+.toc{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;padding-right:6px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;text-decoration:none;color:var(--ink)}
+.brand img{width:38px;height:38px;border-radius:10px}
+.brand b{font:700 15px/1.2 var(--f-num)}
+.brand span{display:block;font-size:12px;color:var(--ink3)}
+.toc h4{font:800 11px/1 var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin:18px 0 8px}
+.toc a{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-radius:8px;color:var(--ink2);text-decoration:none;font-size:14px;line-height:1.35}
+.toc a i{font-style:normal;font-weight:700;color:var(--ink3);min-width:18px;font-size:12px}
+.toc a:hover{background:var(--hover);color:var(--ink)}
+.toc a.on{background:var(--accent-soft);color:var(--accent2);font-weight:600}
+.toc a.on i{color:var(--accent)}
+.open{display:block;text-align:center;margin-top:18px;padding:11px 14px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none;font-size:14px}
+/* hero */
+.hero{background:var(--hero-bg);color:var(--hero-ink);border-radius:22px;padding:36px 36px 30px;box-shadow:var(--shadow);border:1px solid var(--hero-border)}
+.hero h1{font:var(--display-w) 46px/1.05 var(--f-display);margin:0 0 10px;letter-spacing:var(--display-track)}
+.hero p{margin:0;color:var(--hero-sub);max-width:640px}
+.quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:22px}
+.quick a{display:block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:12px 14px;color:var(--hero-ink);text-decoration:none;font-size:14px;line-height:1.35}
+.quick a b{display:block;font-size:15px}
+.quick a:hover{background:rgba(255,255,255,.22)}
+/* sections */
+.part{margin:54px 0 6px;display:flex;align-items:center;gap:12px}
+.part span{font:800 12px/1 var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:8px 12px;border-radius:999px}
+.part hr{flex:1;border:0;border-top:1px solid var(--line)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:30px 32px;margin-top:22px;box-shadow:var(--shadow)}
+section h2{font:var(--display-w) 32px/1.15 var(--f-display);margin:0 0 4px;display:flex;gap:12px;align-items:baseline}
+section h2 .n{font:800 14px/1 var(--f-num);color:var(--on-accent);background:var(--accent);border-radius:9px;padding:6px 9px;transform:translateY(-5px)}
+.lead{color:var(--ink2);margin:0 0 16px}
+h3{font:700 17px/1.3 var(--f-num);margin:24px 0 8px}
+figure{margin:18px 0 8px}
+figure img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(60,30,20,.10);cursor:zoom-in;background:var(--panel2)}
+figure.narrow img{max-width:560px}
+figure.phone{display:flex;gap:18px;flex-wrap:wrap}
+figure.phone img{width:260px;border-radius:26px}
+figcaption{font-size:13px;color:var(--ink3);margin-top:8px}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:14px 0 0}
+ol.steps>li{counter-increment:s;position:relative;padding:4px 0 10px 44px}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:3px;width:28px;height:28px;border-radius:50%;background:#E5322D;color:#fff;font:700 14px/28px var(--f-num);text-align:center}
+ol.steps.plain>li::before{background:var(--accent)}
+ul.dots{padding-left:20px;margin:8px 0}
+ul.dots li{margin:4px 0}
+b,strong{font-weight:700}
+kbd,.k{display:inline-block;font:600 13px/1 var(--f-num);background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;padding:4px 7px;color:var(--ink)}
+.tip,.note,.warn{border-radius:14px;padding:13px 16px;margin:16px 0 4px;font-size:15px}
+.tip{background:var(--good-bg);color:var(--ink)}
+.tip::before{content:"Tip · ";font-weight:800;color:var(--good)}
+.note{background:var(--accent-soft)}
+.note::before{content:"Good to know · ";font-weight:800;color:var(--accent2)}
+.warn{background:var(--warn-bg)}
+.warn::before{content:"Important · ";font-weight:800;color:var(--warn)}
+table.def{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+table.def th,table.def td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+table.def th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+table.def td:first-child{font-weight:700;white-space:nowrap}
+.faq details{border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:10px 0;background:var(--panel2)}
+.faq summary{cursor:pointer;font-weight:700}
+.faq details[open] summary{margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
+/* zoom */
+.lb{position:fixed;inset:0;background:rgba(10,8,7,.86);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;cursor:zoom-out}
+.lb.on{display:flex}
+.lb img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.menu{display:none}
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr;gap:0;padding:14px 14px 60px}
+  .toc{position:fixed;inset:0 30% 0 0;max-height:none;background:var(--panel);z-index:40;padding:20px;transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 40px rgba(0,0,0,.25)}
+  .toc.on{transform:none}
+  .menu{display:inline-flex;position:fixed;right:14px;bottom:14px;z-index:41;background:var(--accent);color:var(--on-accent);border:0;border-radius:999px;padding:12px 18px;font:700 14px var(--f-num);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .hero{padding:26px 20px}
+  .hero h1{font-size:34px}
+  section{padding:22px 18px}
+  section h2{font-size:26px}
+  .grid2{grid-template-columns:1fr}
+  table.def td:first-child{white-space:normal}
+  figure.phone img{width:46%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Contents">
+  <a class="brand" href="./"><img src="adgenius-logo.png" alt=""><div><b>Client Portal guide</b><span>by AdGenius</span></div></a>
+  <h4>For clients</h4>
+  <a href="#login"><i>1</i>Log in</a>
+  <a href="#tour"><i>2</i>Dashboard tour</a>
+  <a href="#dates"><i>3</i>Pick your dates</a>
+  <a href="#numbers"><i>4</i>What each number means</a>
+  <a href="#chart"><i>5</i>Daily chart</a>
+  <a href="#sheet"><i>6</i>Performance sheet</a>
+  <a href="#branches"><i>7</i>Branches</a>
+  <a href="#tali"><i>8</i>Tali Data &amp; winning ads</a>
+  <a href="#report"><i>9</i>Download a report (PDF)</a>
+  <a href="#settings"><i>10</i>Theme, video, log out</a>
+  <a href="#phone"><i>11</i>Use it on your phone</a>
+  <a href="#faq"><i>12</i>Questions</a>
+  <h4>For the AdGenius team</h4>
+  <a href="#admin-dash"><i>13</i>All-clients dashboard</a>
+  <a href="#check"><i>14</i>Data check</a>
+  <a href="#admin-page"><i>15</i>Admin page: give access</a>
+  <a href="#logins"><i>16</i>Manage customer logins</a>
+  <a href="#monday"><i>17</i>Monday encoding rules</a>
+  <a class="open" href="./">Open the portal →</a>
+</nav>
+
+<main>
+<header class="hero" id="top">
+  <h1>How to use your Client Portal</h1>
+  <p>Your sales from the clinic and your ad results from Meta, together on one page and updated every day. This guide shows every screen, step by step. The pictures use a sample clinic, so the numbers are not real.</p>
+  <div class="quick">
+    <a href="#login"><b>First time?</b>Start with logging in</a>
+    <a href="#numbers"><b>What is ROAS?</b>Every number explained</a>
+    <a href="#tali"><b>Best ads</b>Find your winning creatives</a>
+    <a href="#report"><b>For meetings</b>Download a PDF report</a>
+  </div>
+</header>
+
+<div class="part"><span>Part 1 · For clients</span><hr></div>
+
+<section id="login">
+  <h2><span class="n">1</span>Log in</h2>
+  <p class="lead">AdGenius sends you a link, your email and a password.</p>
+  <figure><img src="guide/01-login.jpg" width="1440" height="900" alt="Login page with email, password and Log in button" loading="lazy"></figure>
+  <ol class="steps">
+    <li><b>Email</b>: if you opened the link from AdGenius, your email is already filled in.</li>
+    <li><b>Password</b>: type the password AdGenius sent. Tap <span class="k">Show</span> to check what you typed.</li>
+    <li>Tap <span class="k">Log in</span>. You stay logged in for 30 days on that phone or computer.</li>
+    <li>New here? <b>Watch how it works</b> plays a 2-minute video.</li>
+  </ol>
+  <div class="warn">Keep your password private. If you forget it, or think someone else has it, message AdGenius. We make a new one and the old one stops working at once.</div>
+</section>
+
+<section id="tour">
+  <h2><span class="n">2</span>Dashboard tour</h2>
+  <p class="lead">This is the first screen after logging in. The red numbers match the list below.</p>
+  <figure><img src="guide/02-dashboard.jpg" width="1440" height="900" alt="Dashboard with numbered call-outs" loading="lazy"></figure>
+  <ol class="steps">
+    <li><b>Menu</b>: Dashboard, Performance sheet, Branches, Tali Data, and the How-to video.</li>
+    <li><b>Dates</b>: Yesterday, 7 days, This month, Last month, 30 days or Custom. See <a href="#dates">step 3</a>.</li>
+    <li><b>Branch</b>: show all branches or only one. If you have more than one brand, a brand picker shows up next to it.</li>
+    <li><b>Report</b>: makes a PDF of what you are looking at. See <a href="#report">step 9</a>.</li>
+    <li><b>Refresh</b>: gets the newest numbers from Monday and Meta.</li>
+    <li><b>Number cards</b>: your totals for the dates you picked. Tap a card to show it on the chart below.</li>
+  </ol>
+  <div class="note">The strip under the dates (<b>YESTERDAY · DEC 15</b>) always shows yesterday's quick numbers, whatever dates you picked.</div>
+</section>
+
+<section id="dates">
+  <h2><span class="n">3</span>Pick your dates</h2>
+  <figure><img src="guide/05-dates.jpg" width="1440" height="260" alt="Date buttons and custom date range" loading="lazy"></figure>
+  <ol class="steps">
+    <li>Tap a quick button: <b>Yesterday</b>, <b>7 days</b>, <b>This month</b>, <b>Last month</b> or <b>30 days</b>. "7 days" and "30 days" end yesterday, like Meta Ads Manager.</li>
+    <li>For any other dates, tap <b>Custom</b>, pick the <b>from</b> and <b>to</b> dates, then tap <span class="k">Apply</span>. You can pick up to 92 days at a time.</li>
+  </ol>
+  <div class="tip">Every screen and the PDF report follow the dates you pick here.</div>
+</section>
+
+<section id="numbers">
+  <h2><span class="n">4</span>What each number means</h2>
+  <figure><img src="guide/03-kpis.jpg" width="1120" height="237" alt="The eight number cards" loading="lazy"></figure>
+  <table class="def">
+    <thead><tr><th>Card</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>Total gross</td><td>All money from clients in these dates: total sales + promo paid + advance payments + bank interest. It comes from your clinic's sales records (Monday).</td></tr>
+      <tr><td>Ad spend</td><td>What was spent on Facebook and Instagram ads, straight from Meta.</td></tr>
+      <tr><td>ROAS</td><td>Total gross ÷ ad spend. <b>9.00×</b> means every ₱1 in ads brought ₱9 in sales.</td></tr>
+      <tr><td>Bookings</td><td>Appointments in these dates. Under it: how many <b>arrived</b>, and the <b>show-up</b> rate (arrived ÷ bookings).</td></tr>
+      <tr><td>Cost per booking</td><td>Ad spend ÷ bookings. Lower is better.</td></tr>
+      <tr><td>Average sale (AOV)</td><td>Total gross ÷ paying clients. How much one paying client spends on average.</td></tr>
+      <tr><td>Messages</td><td>New message conversations from the ads, and the cost of each message.</td></tr>
+      <tr><td>Cost per arrived client</td><td>Ad spend ÷ clients who actually arrived.</td></tr>
+    </tbody>
+  </table>
+  <div class="note">Sales are counted on the <b>appointment date</b>. Recent days can go up a bit later in the day as the clinic team finishes encoding.</div>
+</section>
+
+<section id="chart">
+  <h2><span class="n">5</span>Daily chart</h2>
+  <figure><img src="guide/04-chart.jpg" width="1120" height="411" alt="Gross vs ad spend chart" loading="lazy"></figure>
+  <ul class="dots">
+    <li>The <b>line</b> is your daily gross. The <b>blue bars</b> are daily ad spend.</li>
+    <li>Hover over a day (or tap it on a phone) to see that day's numbers.</li>
+    <li>Tap a different number card above to change what the line shows, for example Bookings.</li>
+    <li>Below the chart: <b>Sales per branch</b> (tap a branch to filter everything to it) and <b>Where bookings come from</b> (lead sources).</li>
+  </ul>
+</section>
+
+<section id="sheet">
+  <h2><span class="n">6</span>Performance sheet</h2>
+  <p class="lead">Every day in one table: gross, bookings, arrived, ad spend, ROAS, cost per booking, average sale and messages, with the total at the bottom.</p>
+  <figure><img src="guide/06-sheet.jpg" width="1440" height="900" alt="Performance sheet table" loading="lazy"></figure>
+  <ol class="steps">
+    <li><span class="k">⬇ Download CSV</span> saves the table for Excel or Google Sheets.</li>
+  </ol>
+  <div class="tip">Tap a day in the table to highlight it. Tap it again to clear.</div>
+</section>
+
+<section id="branches">
+  <h2><span class="n">7</span>Branches</h2>
+  <p class="lead">See how each branch is doing and which one sells the most.</p>
+  <figure><img src="guide/07-branches.jpg" width="1440" height="900" alt="Branch cards and branch scorecard" loading="lazy"></figure>
+  <ul class="dots">
+    <li><b>Branch cards</b> at the top: gross, bookings and average sale per branch. The best branch is first.</li>
+    <li><b>Branch scorecard</b>: one row per branch, with share of sales, sales per day, bookings, arrived, show-up, average sale, how many sales have an AD ID, and the top ad for that branch.</li>
+    <li>Tap a row to open the dashboard for just that branch. Tap a column title to sort.</li>
+    <li><b>Gross per branch, per day</b> at the bottom: a darker cell means a bigger sales day.</li>
+  </ul>
+  <div class="note">Ad spend is per brand, not per branch. When you pick one branch, ad spend and ROAS are hidden so the numbers stay correct.</div>
+</section>
+
+<section id="tali">
+  <h2><span class="n">8</span>Tali Data &amp; winning ads</h2>
+  <p class="lead">"Tali" matches each sale to the ad that brought the client, using the AD ID. This is where you see which ads really make money, not just messages.</p>
+  <h3>Top winning ads</h3>
+  <figure><img src="guide/09-winners.jpg" width="1120" height="570" alt="Top winning ads cards" loading="lazy"></figure>
+  <ul class="dots">
+    <li>The ads with the <b>most sales</b> in your dates, ranked #1, #2, #3…</li>
+    <li>Each card shows the ad's picture, gross, ROAS, ad spend and bookings, plus its campaign, ad set, ad name and Post ID.</li>
+    <li><b>View ad</b> opens the ad preview, <b>FB post</b> and <b>IG</b> open the real post, and the copy icons copy a name or the Post ID.</li>
+    <li>Tap the picture to see it bigger.</li>
+  </ul>
+  <figure><img src="guide/10-winners-buttons.jpg" width="1440" height="900" alt="Copy list, Download and Top 3/6/9/12 buttons" loading="lazy"></figure>
+  <ol class="steps">
+    <li><b>Top 3 · 6 · 9 · 12</b>: how many winning ads to show. Your choice is remembered.</li>
+    <li><span class="k">⧉ Copy list</span> copies the winners as a ready-to-send message (names, numbers, Post IDs, links). Paste it in Messenger or Viber.</li>
+    <li><span class="k">⬇ Download</span> saves the winners as a spreadsheet file.</li>
+  </ol>
+  <h3>Ads + sales table</h3>
+  <figure><img src="guide/11-tali-table.jpg" width="1440" height="900" alt="Ads and sales table with filters" loading="lazy"></figure>
+  <ol class="steps">
+    <li><b>Per ad · Per campaign · Per branch</b>: how to group the rows.</li>
+    <li><b>With sales · No sales · All</b>: show only ads that brought sales, only ads that spent without sales, or everything.</li>
+    <li><b>Search</b>: type part of an ad or campaign name.</li>
+    <li><span class="k">⬇ CSV</span> downloads the table.</li>
+  </ol>
+  <div class="tip">Use <b>No sales</b> to find ads that spend money but bring no paying clients. These are the first ones to fix or turn off.</div>
+</section>
+
+<section id="report">
+  <h2><span class="n">9</span>Download a report (PDF)</h2>
+  <p class="lead">Tap <span class="k">⬇ Report</span> at the top. The report uses the dates, brand and branch you picked.</p>
+  <figure><img src="guide/12-report.jpg" width="1440" height="900" alt="Report preview with Save as PDF button" loading="lazy"></figure>
+  <ol class="steps plain">
+    <li>A preview opens. Scroll to check the pages.</li>
+    <li>Tap <span class="k">⬇ Save as PDF</span>. In the print window, choose <b>Save as PDF</b> as the printer, then Save.</li>
+    <li>Tap <b>Close</b> or press <kbd>Esc</kbd> to go back.</li>
+  </ol>
+  <h3>What's inside</h3>
+  <div class="grid2">
+    <ul class="dots">
+      <li><b>Cover</b>: gross, ad spend, ROAS and bookings.</li>
+      <li><b>This period vs last period</b>: compared with the same number of days just before.</li>
+      <li><b>Daily sales trend</b>: the chart, best day and strongest weekday.</li>
+      <li><b>Branch scorecard</b>.</li>
+    </ul>
+    <ul class="dots">
+      <li><b>Top winning creatives</b>, with links.</li>
+      <li><b>Campaign summary</b>.</li>
+      <li><b>Next steps</b>: what to scale, fix and watch.</li>
+    </ul>
+  </div>
+  <div class="tip">On a phone, the PDF is saved through the Share or Print menu. On a computer, landscape A4 is already set.</div>
+</section>
+
+<section id="settings">
+  <h2><span class="n">10</span>Theme, video, log out</h2>
+  <figure class="narrow"><img src="guide/13-sidebar.jpg" width="520" height="900" alt="Sidebar with theme, how-to video and log out" loading="lazy"></figure>
+  <ol class="steps">
+    <li><b>Theme</b>: tap a color circle to change the look. Five choices; your pick is remembered.</li>
+    <li><b>How to use · 2 min</b>: plays the explainer video.</li>
+    <li><b>Log out</b>: use this on a shared computer.</li>
+  </ol>
+</section>
+
+<section id="phone">
+  <h2><span class="n">11</span>Use it on your phone</h2>
+  <figure class="phone"><img src="guide/14-phone.jpg" width="780" height="1688" alt="Portal on a phone" loading="lazy"><img src="guide/15-phone-menu.jpg" width="780" height="1688" alt="Phone menu open" loading="lazy"></figure>
+  <ul class="dots">
+    <li>Everything works on a phone. Tap <b>☰</b> at the top left for the menu.</li>
+    <li>Swipe the date buttons sideways to see all of them.</li>
+  </ul>
+  <h3>Add it to your home screen</h3>
+  <div class="grid2">
+    <ol class="steps plain">
+      <li><b>iPhone (Safari)</b>: tap the Share button.</li>
+      <li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+    </ol>
+    <ol class="steps plain">
+      <li><b>Android (Chrome)</b>: tap the <b>⋮</b> menu.</li>
+      <li>Tap <b>Add to Home screen</b>, then <b>Add</b>.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="faq" class="faq">
+  <h2><span class="n">12</span>Questions</h2>
+  <details><summary>How often do the numbers update?</summary>Sales from Monday show within about 5 minutes. Ad spend from Meta within about 10 minutes. Tap <b>Refresh</b> to get the newest numbers.</details>
+  <details><summary>Why is today or yesterday a bit lower than expected?</summary>The clinic team may still be encoding the last day or two. Check again later; the numbers fill in by themselves.</details>
+  <details><summary>Why are ad spend and ROAS gone when I pick a branch?</summary>Meta reports ad spend for the whole brand, not per branch. Hiding them avoids showing a wrong ROAS for one branch.</details>
+  <details><summary>Why is my ROAS different from Meta Ads Manager?</summary>Meta guesses sales from its own tracking. This portal uses your real sales from the clinic records, matched to the ad by AD ID. So it shows what really came in.</details>
+  <details><summary>Why do some sales not show under any ad?</summary>A sale needs the ad's AD ID on the clinic record to be matched. Walk-ins, referrals and records without an AD ID still count in your totals, but not under an ad.</details>
+  <details><summary>Can my staff log in too?</summary>Yes. Ask AdGenius for a separate login. A login can be limited to one branch.</details>
+  <details><summary>I forgot my password.</summary>Message AdGenius. We will send a new one right away.</details>
+</section>
+
+<div class="part"><span>Part 2 · For the AdGenius team</span><hr></div>
+
+<section id="admin-dash">
+  <h2><span class="n">13</span>All-clients dashboard</h2>
+  <p class="lead">Open it from the admin page with <b>Open full dashboard →</b>. It works like the client view, plus admin tools.</p>
+  <figure><img src="guide/16-admin-dash.jpg" width="1440" height="900" alt="Admin dashboard with ADMIN badge, view as and brand picker" loading="lazy"></figure>
+  <ol class="steps">
+    <li>The <b>ADMIN</b> badge means you see every brand.</li>
+    <li><b>Admin · View as</b>: switch to any customer's view to see exactly what they see. Use this before you send a client their link.</li>
+    <li><b>Brand</b> picker: one brand or all.</li>
+    <li><b>Branch</b> picker.</li>
+  </ol>
+  <div class="note">Only admins see the <b>Ads Manager</b> button on each winning ad, the <b>Data check</b>, and the <b>Data health</b> page in the PDF report.</div>
+</section>
+
+<section id="check">
+  <h2><span class="n">14</span>Data check</h2>
+  <p class="lead">At the bottom of Tali Data. It lists Monday records that are missing something, so the team can fix them.</p>
+  <figure><img src="guide/17-data-check.jpg" width="1120" height="783" alt="Data check list" loading="lazy"></figure>
+  <table class="def">
+    <thead><tr><th>Line says</th><th>What to do on Monday</th></tr></thead>
+    <tbody>
+      <tr><td>Page is "Choose Source"</td><td>Not counted under any brand. Set the right <b>Page</b>.</td></tr>
+      <tr><td>…counted under BRAND (✓)</td><td>The AD ID belongs to that brand's ad account, so the portal already counts it there. Still set the Page to keep Monday clean.</td></tr>
+      <tr><td>Row(s) have no Appointment Date</td><td>Not counted on any day. Fill in the <b>Appointment Date</b>.</td></tr>
+      <tr><td>"Branch" is spelled 2 ways</td><td>The portal joins them, but use one spelling for <b>Store Location</b>.</td></tr>
+      <tr><td>Branch: N bookings without AD ID</td><td>These sales can't be matched to an ad. Fill in the <b>AD ID</b> from the client's chat.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="admin-page">
+  <h2><span class="n">15</span>Admin page: give access</h2>
+  <p class="lead">Open <a href="admin.html">admin.html</a> (or <b>Admin · give access</b> in the dashboard menu) and unlock it with the admin key. The key stays saved in that browser.</p>
+  <figure><img src="guide/18-admin-top.jpg" width="1440" height="900" alt="Admin page top" loading="lazy"></figure>
+  <h3>Create a customer login</h3>
+  <figure><img src="guide/19-admin-create.jpg" width="1440" height="900" alt="Create access form" loading="lazy"></figure>
+  <ol class="steps">
+    <li>Tap the <b>brand</b> the customer may see. Its Meta ad accounts are ticked for you; check they are right.</li>
+    <li><b>Branch lock</b> (optional): tick branches only if this login should see just those branches, for example a branch manager.</li>
+    <li>Type the customer's <b>email</b>. Pick a theme and an end date if needed.</li>
+    <li>Tap <span class="k">Create login</span>.</li>
+  </ol>
+  <figure><img src="guide/20-admin-login-ready.jpg" width="1038" height="253" alt="Login ready card with link, email and password" loading="lazy"></figure>
+  <p>The password is shown <b>only once</b>. Tap <span class="k">Copy message for customer</span> and send it in a private chat, or copy each line. Keep a copy in the private logins doc, never in a group chat.</p>
+  <div class="note">"Private link only" makes a link that works without a password. Use email + password whenever you can; links are harder to take back.</div>
+</section>
+
+<section id="logins">
+  <h2><span class="n">16</span>Manage customer logins</h2>
+  <figure><img src="guide/21-admin-logins.jpg" width="1038" height="262" alt="Customer logins list" loading="lazy"></figure>
+  <table class="def">
+    <thead><tr><th>Button</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Reset password</td><td>Makes a new password. The old one stops working and the customer is logged out.</td></tr>
+      <tr><td>Edit access</td><td>Change brands, ad accounts, branches, theme or end date. Their portal updates within a minute.</td></tr>
+      <tr><td>Turn off / Turn on</td><td>Blocks or allows the login, for example when a client pauses. Turning off works within a minute.</td></tr>
+      <tr><td>Copy login link</td><td>Copies their login page with the email filled in.</td></tr>
+      <tr><td>✕</td><td>Removes the login (archived on Monday, can be restored there).</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="monday">
+  <h2><span class="n">17</span>Monday encoding rules</h2>
+  <p class="lead">The portal reads the month sales board (named like <b>DECEMBER SALES 2026</b>) and the <b>Clients Sales Board</b> in the CALL CENTER TEAM workspace. Clean encoding = correct numbers.</p>
+  <table class="def">
+    <thead><tr><th>Column</th><th>Rule</th></tr></thead>
+    <tbody>
+      <tr><td>Page</td><td>Always the brand. Never leave it on "Choose Source".</td></tr>
+      <tr><td>Appointment Date</td><td>Required. The sale counts on this date.</td></tr>
+      <tr><td>Store Location</td><td>The branch where the client went, from that brand's own list.</td></tr>
+      <tr><td>AD ID</td><td>The ad the client came from (from the chat). Not "n/a" if the client came from an ad.</td></tr>
+      <tr><td>Total Sales, Promo Paid, Advance Payment, Bank Interest</td><td>Numbers only. These four add up to Gross.</td></tr>
+      <tr><td>Appointment Status</td><td>Set to <b>Arrived</b> when the client shows up.</td></tr>
+      <tr><td>Lead Source</td><td>Where the client came from (Facebook, Instagram, walk-in…).</td></tr>
+    </tbody>
+  </table>
+  <div class="warn">A new month needs a board named <b>&lt;MONTH&gt; SALES &lt;YEAR&gt;</b> in CALL CENTER TEAM, for example JANUARY SALES 2027. Without it, that month only shows records on the Clients Sales Board.</div>
+</section>
+
+<footer>AdGenius Client Portal · <a href="./">Open the portal</a> · <a href="#top">Back to top ↑</a></footer>
+</main>
+</div>
+<button class="menu" id="menuBtn" aria-controls="toc">☰ Contents</button>
+<div class="lb" id="lb" role="dialog" aria-label="Screenshot"><img alt=""></div>
+<script>
+(function(){
+  var toc=document.getElementById("toc"), links=[].slice.call(toc.querySelectorAll('a[href^="#"]'));
+  document.getElementById("menuBtn").onclick=function(){ toc.classList.toggle("on"); };
+  links.forEach(function(a){ a.addEventListener("click",function(){ toc.classList.remove("on"); }); });
+  var secs=links.map(function(a){ return document.querySelector(a.getAttribute("href")); });
+  function spy(){ var y=scrollY+120, cur=0; secs.forEach(function(s,i){ if(s&&s.offsetTop<=y) cur=i; }); links.forEach(function(a,i){ a.classList.toggle("on",i===cur); }); }
+  addEventListener("scroll",spy,{passive:true}); spy();
+  addEventListener("load",function(){ if(location.hash){ var t=document.querySelector(location.hash); if(t) t.scrollIntoView(); } spy(); });
+  var lb=document.getElementById("lb"), li=lb.querySelector("img");
+  document.addEventListener("click",function(e){ var im=e.target.closest("figure img"); if(im){ li.src=im.src; li.alt=im.alt; lb.classList.add("on"); } });
+  lb.onclick=function(){ lb.classList.remove("on"); };
+  addEventListener("keydown",function(e){ if(e.key==="Escape") lb.classList.remove("on"); });
+})();
+</script>
+</body>
+</html>
