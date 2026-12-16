@@ -133,6 +133,7 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
   <a href="#logins"><i>16</i>I-manage ang customer logins</a>
   <a href="#monday"><i>17</i>Rules sa Monday encoding</a>
   <a href="#targets"><i>18</i>Mag-set ng monthly targets</a>
+  <a href="#meta-check"><i>19</i>Meta access check</a>
   <a class="open" href="./">Buksan ang portal →</a>
 </nav>
 
@@ -456,6 +457,18 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
     <li>Ang <b>Copy last month's targets</b> ay kinokopya ang numbers ng nakaraang buwan, para ang bago lang ang papalitan mo. Pindutin ang Save pagkatapos.</li>
     <li>Per brand ang targets. Hindi ito nakikita ng logins na naka-lock sa isang branch.</li>
     <li>Sa full dashboard na lahat ng brands, ang target card ay nagsu-sum lang ng mga brand na may target.</li>
+  </ul>
+</section>
+
+<section id="meta-check">
+  <h2><span class="n">19</span>Meta access check</h2>
+  <p class="lead">Sa admin page, ang <b>5 Meta access check</b> ay nagpapakita kung aling Meta ad accounts ang nababasa ng Ad-Klaro, anong token ang gamit, at kailan mag-e-expire ang bawat token. Tumatakbo ito pag nag-login ka. Pindutin ang <span class="k">Check again</span> kahit kailan.</p>
+  <ul class="dots">
+    <li><b>Ad accounts:</b> nauuna ang mga may problema. Ang <b>Readable</b> ay ibig sabihin nakikita ng dashboards ang numbers nito. Ang <b>Read with</b> ay kung aling token ang bumabasa (T1, T2…) at saan ito naka-save.</li>
+    <li><b>Tokens:</b> kung saan naka-save ang bawat token (shared Vercel token, o main token o BM group ng client sa Ad-Klaro admin page), anong klase, kailan mag-e-expire at ilang account ang nababasa. Pula = expired o matatapos sa loob ng 7 araw, dilaw = sa loob ng 14 araw. Hindi kailanman ipinapakita ang mismong token.</li>
+    <li><b>No access (#200):</b> ang may-ari ng ad account ang magse-share nito sa AdGenius sa Meta Business settings (partner, View performance), o mag-save ng token na may access para sa client na iyon sa Ad-Klaro admin page.</li>
+    <li><b>Expired o not valid:</b> gumawa ng bagong token at ipalit sa Ad-Klaro admin page (client → Meta token o BM group). Ang personal tokens ay natatapos pagkalipas ng mga 60 araw. Ang System user tokens mula sa Business portfolio ay pwedeng i-set na hindi mag-e-expire.</li>
+    <li>Patakbuhin ito pag may client na nagsabing hindi lumalabas ang ads nila, at isang beses kada linggo.</li>
   </ul>
 </section>
 

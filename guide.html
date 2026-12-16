@@ -133,6 +133,7 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
   <a href="#logins"><i>16</i>Manage customer logins</a>
   <a href="#monday"><i>17</i>Monday encoding rules</a>
   <a href="#targets"><i>18</i>Set monthly targets</a>
+  <a href="#meta-check"><i>19</i>Meta access check</a>
   <a class="open" href="./">Open the portal →</a>
 </nav>
 
@@ -456,6 +457,18 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
     <li><b>Copy last month's targets</b> fills in last month's numbers so you only change what is new. Press Save after.</li>
     <li>Targets are per brand. Logins locked to one branch don't see them.</li>
     <li>In the full dashboard with all brands, the target card adds up only the brands that have a target.</li>
+  </ul>
+</section>
+
+<section id="meta-check">
+  <h2><span class="n">19</span>Meta access check</h2>
+  <p class="lead">On the admin page, <b>5 Meta access check</b> shows which Meta ad accounts Ad-Klaro can read, with which token, and when each token expires. It runs when you log in. Press <span class="k">Check again</span> any time.</p>
+  <ul class="dots">
+    <li><b>Ad accounts:</b> accounts with a problem come first. <b>Readable</b> means the dashboards can show its numbers. <b>Read with</b> says which token reads it (T1, T2…) and where that token is saved.</li>
+    <li><b>Tokens:</b> where each token is saved (the shared Vercel token, or a client's main token or BM group on the Ad-Klaro admin page), its type, when it expires and how many accounts it reads. Red = expired or ends within 7 days, amber = within 14 days. Token values are never shown.</li>
+    <li><b>No access (#200):</b> the owner of that ad account shares it with AdGenius in Meta Business settings (partner, View performance), or a token that can read it is saved for that client on the Ad-Klaro admin page.</li>
+    <li><b>Expired or not valid:</b> make a new token and replace it on the Ad-Klaro admin page (client → Meta token or BM group). Personal tokens end after about 60 days. System user tokens from a Business portfolio can be set to never expire.</li>
+    <li>Run it when a client says their ads don't show, and once a week.</li>
   </ul>
 </section>
 

@@ -35,7 +35,15 @@ h2{margin:0 0 4px;font-family:var(--f-display);font-weight:var(--display-w);lett
 label{display:block;font-weight:600;font-size:12.5px;color:var(--ink2);margin:14px 0 6px}
 input[type=text],input[type=password],input[type=url],input[type=month],select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);transition:border-color .2s,box-shadow .2s}
 .tin{width:100%;min-width:90px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:right;font:inherit;color:inherit;transition:border-color .2s,box-shadow .2s}
+#tTable{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #tTable td{padding:8px 10px}
+.st.warn{background:var(--warn-bg);color:var(--warn)}
+.st.unk{background:var(--panel2);color:var(--ink3)}
+#mOut td small{display:block;color:var(--ink3);font-size:11.5px;margin-top:2px}
+#mOut .msum{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+#mOut h3{font-size:13.5px;margin:16px 0 4px}
+#mOut .tips{margin-top:12px;font-size:12.5px;line-height:1.6}
+#mOut .mscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 input:hover,select:hover,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);outline:none}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}
 .btn{all:unset;cursor:pointer;background:var(--accent);color:var(--on-accent);padding:11px 18px;border-radius:12px;font-weight:700;display:inline-flex;gap:8px;align-items:center;transition:transform .2s,box-shadow .2s,filter .2s;white-space:nowrap}
@@ -187,8 +195,15 @@ code{background:var(--panel2);border:1px solid var(--line);padding:1px 6px;borde
       <div class="err" id="tErr"></div>
     </div>
 
-    <div class="card" style="--i:5">
-      <h2><span class="step">5</span>Private links <span class="muted" style="font-size:13px;font-weight:500">· older way</span></h2>
+    <div class="card" id="meta" style="--i:5">
+      <h2><span class="step">5</span>Meta access check</h2>
+      <div class="muted">Which Meta ad accounts Ad-Klaro can read, with which token, and when each token expires. It runs when you log in. Run it again when a client says their ads don't show. Token values are never shown here.</div>
+      <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="mCheck">Check again</button><span class="muted" id="mWhen"></span></div>
+      <div id="mOut" style="margin-top:10px"><div class="muted">Log in to run the check.</div></div>
+    </div>
+
+    <div class="card" style="--i:6">
+      <h2><span class="step">6</span>Private links <span class="muted" style="font-size:13px;font-weight:500">· older way</span></h2>
       <div class="muted">Links made in this browser. To cut a link, copy its ID into <code>PORTAL_REVOKED</code> in Vercel (comma-separated) and redeploy, or give that customer an email login instead.</div>
       <div id="list" style="margin-top:10px"></div>
     </div>
@@ -227,7 +242,7 @@ function login(){
     try{ localStorage.setItem("agp_admin_key",$("key").value.trim()); }catch(e){}
     opts=j; drawForm(); $("adminArea").classList.remove("locked");
     $("keyErr").innerHTML = j.mondayError ? "Monday: "+esc(j.mondayError) : '<span class="ok">Logged in ✓ '+j.pages.length+' brands on Monday · '+j.accounts.length+' Meta ad accounts</span>';
-    $("loadBtn").textContent="Logged in ✓"; loadLogins(); loadTargets();
+    $("loadBtn").textContent="Logged in ✓"; loadLogins(); loadTargets(); loadMeta();
   }).catch(function(e){ $("keyErr").textContent=e.message; $("loadBtn").textContent="Log in"; }).then(function(){ $("loadBtn").disabled=false; });
 }
 $("loadBtn").onclick=login;
@@ -347,6 +362,51 @@ $("tSave").onclick=function(){
   post({action:"targetsSet",month:m,brands:brands}).then(function(j){ TG.months[j.month]=j.brands||{}; drawTargets(); toast("Targets saved for "+monthName(j.month)); })
     .catch(function(e){ $("tErr").textContent=e.message; }).then(function(){ $("tSave").disabled=false; $("tSave").textContent="Save targets"; });
 };
+// ---------- Meta access check ----------
+var MH={busy:false};
+function mReason(a){
+  var c=a.code;
+  if(c===200) return "No access to this account (#200)";
+  if(c===190) return "Token expired or logged out";
+  if(c===10) return "App not allowed for this account (#10)";
+  if(c===4||c===17||c===32||c===613||c===80004) return "Meta is busy. Check again in a few minutes";
+  return String(a.error||"Meta didn't answer").slice(0,90);
+}
+function mDays(ms){ return Math.ceil((ms-Date.now())/864e5); }
+function mDate(ms){ return new Date(ms).toLocaleDateString("en-PH",{month:"short",day:"numeric",year:"numeric"}); }
+function mExp(ms,valid){
+  if(valid===false) return '<span class="st off">Not valid</span>';
+  if(!ms) return valid===null?'<span class="st unk">Meta won\'t say</span>':'<span class="st on">Never</span>';
+  var d=mDays(ms), cls=d<=7?"off":d<=14?"warn":"on";
+  return '<span class="st '+cls+'">'+(d<0?"Expired":d===0?"Today":"In "+d+" day"+(d===1?"":"s"))+'</span><small>'+mDate(ms)+'</small>';
+}
+function loadMeta(){
+  if(MH.busy) return; MH.busy=true; $("mCheck").disabled=true; $("mCheck").textContent="Checking…";
+  $("mWhen").textContent="Asking Meta about every ad account… (about 10 seconds)";
+  post({action:"metaHealth"}).then(function(j){ MH.data=j; drawMeta(); })
+    .catch(function(e){ $("mWhen").textContent=""; $("mOut").innerHTML='<div class="err">'+(/unknown action/i.test(e.message)?"The Meta access check turns on after the Ad-Klaro server update.":"Could not run the check: "+esc(e.message))+'</div>'; })
+    .then(function(){ MH.busy=false; $("mCheck").disabled=false; $("mCheck").textContent="Check again"; });
+}
+$("mCheck").onclick=loadMeta;
+function drawMeta(){
+  var j=MH.data, acc=j.accounts||[], tok=j.tokens||[], byId={};
+  tok.forEach(function(t){ byId[t.id]=t; });
+  var bad=acc.filter(function(a){return !a.ok;}), soon=tok.filter(function(t){ return t.valid===false || (t.expires && mDays(t.expires)<=7) || (t.dataAccess && mDays(t.dataAccess)<=7); });
+  $("mWhen").textContent="Checked "+new Date(j.checked).toLocaleTimeString("en-PH",{hour:"numeric",minute:"2-digit"});
+  var who=function(id){ var t=byId[id]; return t ? esc(t.where.join(" · ")||t.id) : "—"; };
+  var h='<div class="msum"><span class="st '+(bad.length?"off":"on")+'">'+(acc.length-bad.length)+' of '+acc.length+' ad accounts readable</span>'+
+    '<span class="st '+(soon.length?"off":"on")+'">'+(soon.length?soon.length+" token"+(soon.length===1?"":"s")+" expired or expiring within 7 days":"No token expiring within 7 days")+'</span></div>';
+  if(j.sharedError) h+='<div class="err">Shared token (Vercel): '+esc(j.sharedError)+'</div>';
+  h+='<h3>Ad accounts</h3><div class="mscroll"><table><thead><tr><th>Ad account</th><th>Meta status</th><th>Read with</th><th>Result</th></tr></thead><tbody>'+acc.map(function(a){
+    return '<tr><td><b>'+esc(a.name||a.id)+'</b><small>'+esc(a.id)+'</small></td><td>'+esc(a.status?title(String(a.status).replace(/_/g," ")):"—")+'</td><td>'+(a.ok?(esc(a.via)+'<small>'+who(a.via)+'</small>'):'—')+'</td><td>'+(a.ok?'<span class="st on">Readable</span>':'<span class="st off" title="'+esc(a.error||"")+'">'+esc(mReason(a))+'</span>')+'</td></tr>';
+  }).join("")+'</tbody></table></div>';
+  h+='<h3>Tokens</h3><div class="mscroll"><table><thead><tr><th>Token</th><th>Saved as</th><th>Type</th><th>Expires</th><th>Data access until</th><th style="text-align:right">Reads</th></tr></thead><tbody>'+tok.map(function(t){
+    var type=t.type==="SYSTEM_USER"?"System user":t.type==="USER"?"Personal":t.type?title(String(t.type).toLowerCase()):"—";
+    return '<tr><td><b>'+esc(t.id)+'</b></td><td>'+esc(t.where.join(" · ")||"—")+(t.adsRead===false?'<small>No ads_read permission</small>':'')+'</td><td>'+esc(type)+'</td><td>'+mExp(t.expires,t.valid)+'</td><td>'+(t.valid===false?"—":t.dataAccess?mExp(t.dataAccess,t.valid):(t.valid===null?"—":'<span class="st on">Never</span>'))+'</td><td style="text-align:right">'+(t.reads||0)+'</td></tr>';
+  }).join("")+'</tbody></table></div>';
+  h+='<div class="tips muted"><b>How to fix.</b> <b>No access (#200):</b> the owner of that ad account shares it with AdGenius in Meta Business settings (partner, View performance), or a token that can read it is saved for that client on the Ad-Klaro admin page. <b>Expired or not valid:</b> make a new token and replace it on the Ad-Klaro admin page (client → Meta token or BM group). <b>Personal tokens</b> end after about 60 days; System user tokens from a Business portfolio can be set to never expire.</div>';
+  $("mOut").innerHTML=h;
+}
 // ---------- customer logins (Monday board) ----------
 var logins=[];
 function loadLogins(){
