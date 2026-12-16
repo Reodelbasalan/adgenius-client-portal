@@ -96,12 +96,18 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
   table.def td:first-child{white-space:normal}
   figure.phone img{width:46%}
 }
+.lang{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px;margin:-8px 0 14px;width:max-content}
+.lang a{padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink2);text-decoration:none}
+.lang a.on{background:var(--accent);color:var(--on-accent)}
+.hlang{float:right;color:var(--hero-ink);font-size:13px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px}
+@media (max-width:900px){.hlang{float:none;display:inline-block;margin-bottom:12px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <nav class="toc" id="toc" aria-label="Contents">
   <a class="brand" href="./"><img src="adgenius-logo.png" alt=""><div><b>Client Portal guide</b><span>by AdGenius</span></div></a>
+  <div class="lang"><a class="on" href="guide.html">English</a><a href="guide-tl.html">Taglish</a></div>
   <h4>For clients</h4>
   <a href="#login"><i>1</i>Log in</a>
   <a href="#tour"><i>2</i>Dashboard tour</a>
@@ -126,7 +132,7 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
 
 <main>
 <header class="hero" id="top">
-  <h1>How to use your Client Portal</h1>
+  <a class="hlang" href="guide-tl.html">Basahin sa Taglish →</a><h1>How to use your Client Portal</h1>
   <p>Your sales from the clinic and your ad results from Meta, together on one page and updated every day. This guide shows every screen, step by step. The pictures use a sample clinic, so the numbers are not real.</p>
   <div class="quick">
     <a href="#login"><b>First time?</b>Start with logging in</a>
