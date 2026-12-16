@@ -899,7 +899,7 @@ function renderFunnel(C){
   if(!T.bk&&!top){ $("fun").innerHTML='<div class="fun"><div class="empty">No bookings for these dates yet.</div></div>'; return; }
   var first=steps[0].n||1, h="";
   steps.forEach(function(s,i){
-    if(i){ var p=steps[i-1].n; h+='<div class="fconv">↓ <b>'+(p?Math.round(s.n/p*100)+"%":"—")+'</b> '+s.v+'</div>'; }
+    if(i){ var p=steps[i-1].n; h+='<div class="fconv">↓ <b>'+(p?stepPct(s.n,p)+"%":"—")+'</b> '+s.v+'</div>'; }
     var cost=S&&T.spend>0&&s.n?peso(T.spend/s.n):null;
     h+='<div class="fstep"><div class="fl">'+s.l+'</div><div class="bar fbar"><i data-w="'+(s.n?Math.max(2,Math.min(100,s.n/first*100)):0)+'"'+(s.col?' style="background:'+s.col+'"':'')+'></i></div><div class="fn"><b>'+int(s.n)+'</b>'+(cost?'<small>'+cost+' '+s.c+'</small>':'')+'</div></div>';
   });
@@ -911,6 +911,8 @@ function renderFunnel(C){
   $("fun").innerHTML='<div class="fun">'+h+(sum?'<div class="fsum">'+sum+'</div>':'')+'</div>';
   growBars($("fun"));
 }
+// a step below the one before never shows 100% (235 of 236 = 99%, not 100%)
+function stepPct(n,p){ var v=Math.round(n/p*100); return n<p?Math.min(99,v):v; }
 function growBars(root){ var bars=root.querySelectorAll(".bar>i"); requestAnimationFrame(function(){ requestAnimationFrame(function(){ [].forEach.call(bars,function(b){ b.style.width=b.dataset.w+"%"; }); }); }); }
 $("kpis").addEventListener("click",function(e){ var c=e.target.closest(".kpi"); if(!c) return; var k=c.dataset.k; if(METRICS[k].needSpend && !compute().spendOk) return; state.metric=k; [].forEach.call($("kpis").children,function(x){ var on=x.dataset.k===k; x.classList.toggle("sel",on); x.setAttribute("aria-pressed",on); }); drawChart(compute(),true); });
 $("kpis").addEventListener("keydown",function(e){ if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("kpi")){ e.preventDefault(); e.target.click(); } });
@@ -1254,11 +1256,11 @@ $("taliCsv").onclick=function(){
 
 var rt; window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(function(){ moveSeg(); moveNav(); if(state.view==="dash"&&state.data) drawChart(compute(),false); },150); });
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ moveSeg(); moveNav(); });
-window.AGP={targetInfo:targetInfo, state:state, API:API, compute:compute, taliData:taliData, brandBranchRows:brandBranchRows, crOf:crOf, postId:postId,
+window.AGP={stepPct:stepPct,targetInfo:targetInfo, state:state, API:API, compute:compute, taliData:taliData, brandBranchRows:brandBranchRows, crOf:crOf, postId:postId,
   peso:peso, pesoK:pesoK, int:int, esc:esc, nice:nice, short:short, parse:parse, addDays:addDays, title:title, niceMax:niceMax};
 init();
 })();
 </script>
-<script src="report.js?v=3"></script>
+<script src="report.js?v=4"></script>
 </body>
 </html>

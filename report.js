@@ -115,7 +115,7 @@ function targetFunnelPage(d, C){
   var first=steps[0][1]||1;
   body+='<h4 class="rsub"'+(hasT?' style="margin-top:22px"':'')+'>From message to sale</h4><table><thead><tr><th>Step</th><th></th><th>Count</th><th>From the step before</th>'+(S&&T.spend>0?'<th>Ad spend per step</th>':'')+'</tr></thead><tbody>'+
     steps.map(function(st,i){ var prev=i?steps[i-1][1]:0;
-      return '<tr><td class="l">'+esc(st[0])+'</td><td style="width:38%;text-align:left"><span class="sbar" style="width:'+(st[1]?Math.max(2,Math.min(100,st[1]/first*100)):0)+'%;'+(i===0&&steps[0][0]!=="Bookings"?'background:var(--spend)':'')+'"></span></td><td>'+int(st[1])+'</td><td>'+(i?(prev?Math.round(st[1]/prev*100)+"% "+st[3]:"—"):"")+'</td>'+(S&&T.spend>0?'<td>'+(st[1]?peso(T.spend/st[1])+" per "+st[2]:"—")+'</td>':'')+'</tr>'; }).join("")+'</tbody></table>'+
+      return '<tr><td class="l">'+esc(st[0])+'</td><td style="width:38%;text-align:left"><span class="sbar" style="width:'+(st[1]?Math.max(2,Math.min(100,st[1]/first*100)):0)+'%;'+(i===0&&steps[0][0]!=="Bookings"?'background:var(--spend)':'')+'"></span></td><td>'+int(st[1])+'</td><td>'+(i?(prev?A.stepPct(st[1],prev)+"% "+st[3]:"—"):"")+'</td>'+(S&&T.spend>0?'<td>'+(st[1]?peso(T.spend/st[1])+" per "+st[2]:"—")+'</td>':'')+'</tr>'; }).join("")+'</tbody></table>'+
     '<div class="note" style="margin-top:6px">Bookings, arrived and paid come from Monday and count every lead source'+(steps[0][0]!=="Bookings"?'; messages and leads come from Meta ads':'')+'. Paid = arrived clients with a sale.'+(C.hasPa&&T.pc>T.pa?' '+int(T.pc-T.pa)+' more booking'+(T.pc-T.pa===1?' has':'s have')+' a payment but no Arrived status yet.':'')+'</div>';
   return page(d, hasT?"Monthly target and funnel":"From message to sale", body);
 }
