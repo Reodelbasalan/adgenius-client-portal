@@ -484,7 +484,7 @@ var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)"
 // ---------- formatting ----------
 function peso(n, d){ if(n===null||n===undefined||!isFinite(n)) return "—"; return "₱" + Number(n).toLocaleString("en-PH",{minimumFractionDigits:d||0,maximumFractionDigits:d||0}); }
 function pesoK(n){ n=Number(n)||0; var a=Math.abs(n); if(a>=1e6) return "₱"+(n/1e6).toFixed(a>=1e7?0:1)+"M"; if(a>=1e3) return "₱"+(n/1e3).toFixed(a>=1e4?0:1)+"k"; return "₱"+Math.round(n); }
-function int(n){ return (Number(n)||0).toLocaleString("en-PH"); }
+function int(n){ return Math.round(Number(n)||0).toLocaleString("en-PH"); }
 function x2(n){ return isFinite(n)&&n>0 ? n.toFixed(2)+"×" : "—"; }
 var FMT = { peso:function(v){return peso(v);}, peso2:function(v){return peso(v,2);}, int:int, x:x2, pesoK:pesoK };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
