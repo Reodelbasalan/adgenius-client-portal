@@ -97,6 +97,28 @@ function comparePage(d, M, P, prevRange){
     '<div class="rcmp"><div>'+t+'</div><div class="rhl"><h4>Highlights</h4>'+hl.map(function(h){ return '<div class="it"><b>'+esc(h[0])+'</b><span>'+esc(h[1])+'</span></div>'; }).join("")+'</div></div>');
 }
 
+// monthly target (when set) + the funnel from message to paying client
+function targetFunnelPage(d, C){
+  var I=A.targetInfo?A.targetInfo(C):null, T=C.T, S=C.spendOk, top=T.msgs+T.leads, body="";
+  var hasT=I&&!I.off;
+  if(hasT){
+    var full=I.done===I.dim, mn=A.title(new Date(Date.UTC(+I.m.slice(0,4),+I.m.slice(5,7)-1,1)).toLocaleDateString("en-PH",{month:"long",timeZone:"UTC"}));
+    function f(x,v){ return x.fmt==="int"?int(Math.round(v)):peso(Math.round(v)); }
+    body+='<h4 class="rsub">'+esc(mn)+' target'+(full?' · full month':' · day '+I.done+' of '+I.dim)+'</h4><table><thead><tr><th>Metric</th><th>So far</th><th>Target</th><th>Reached</th>'+(full?'':'<th>Should be by now</th><th>Heading for</th>')+'<th>Status</th></tr></thead><tbody>'+
+      I.rows.map(function(x){ return '<tr><td class="l">'+esc(x.label)+'</td><td>'+f(x,x.actual)+'</td><td>'+f(x,x.target)+'</td><td>'+Math.round(x.target?x.actual/x.target*100:0)+'%</td>'+(full?'':'<td>'+Math.round(I.done/I.dim*100)+'%</td><td>'+(x.fmt==="int"?int(Math.round(x.proj)):A.pesoK(x.proj))+'</td>')+'<td><span class="rst '+x.st[0]+'">'+esc(x.st[1])+'</span></td></tr>'; }).join("")+'</tbody></table>'+
+      (I.partial?'<div class="note" style="margin-top:6px">Counts only the brands with a target ('+I.partial+' of '+I.of+').</div>':'');
+  }
+  var steps=[];
+  if(S&&top>0) steps.push([T.leads&&T.msgs?"Messages & leads":T.leads?"Leads":"Messages",top,T.leads&&T.msgs?"message or lead":T.leads?"lead":"message"]);
+  steps.push(["Bookings",T.bk,"booking","booked"],["Arrived",T.ar,"arrived client","showed up"],["Paid",T.pc,"paying client","paid"]);
+  var first=steps[0][1]||1;
+  body+='<h4 class="rsub"'+(hasT?' style="margin-top:22px"':'')+'>From message to sale</h4><table><thead><tr><th>Step</th><th></th><th>Count</th><th>From the step before</th>'+(S&&T.spend>0?'<th>Ad spend per step</th>':'')+'</tr></thead><tbody>'+
+    steps.map(function(st,i){ var prev=i?steps[i-1][1]:0;
+      return '<tr><td class="l">'+esc(st[0])+'</td><td style="width:38%;text-align:left"><span class="sbar" style="width:'+(st[1]?Math.max(2,Math.min(100,st[1]/first*100)):0)+'%;'+(i===0&&steps.length===4?'background:var(--spend)':'')+'"></span></td><td>'+int(st[1])+'</td><td>'+(i?(prev?Math.round(st[1]/prev*100)+"% "+st[3]:"—"):"")+'</td>'+(S&&T.spend>0?'<td>'+(st[1]?peso(T.spend/st[1])+" per "+st[2]:"—")+'</td>':'')+'</tr>'; }).join("")+'</tbody></table>'+
+    '<div class="note" style="margin-top:6px">Bookings, arrived and paid come from Monday and count every lead source'+(steps.length===4?'; messages and leads come from Meta ads':'')+'.</div>';
+  return page(d, hasT?"Monthly target and funnel":"From message to sale", body);
+}
+
 function trendPage(d, C, M){
   var days=C.days, W=1043, H=470, pl=70, pr=12, pt=12, pb=34, iw=W-pl-pr, ih=H-pt-pb;
   var mx=0; days.forEach(function(x){ mx=Math.max(mx,x.g,C.spendOk?x.spend:0); });
@@ -189,6 +211,13 @@ function healthPage(d, C, X){
 
 function nextSteps(d, C, X, M, P, roasOk){
   var out=[], rows=X.rows.filter(function(r){ return r.found; });
+  var I=A.targetInfo?A.targetInfo(C):null;
+  if(I&&!I.off){ var tg=I.rows.filter(function(r){ return r.k==="g"; })[0], mn=new Date(Date.UTC(+I.m.slice(0,4),+I.m.slice(5,7)-1,1)).toLocaleDateString("en-PH",{month:"long",timeZone:"UTC"});
+    if(tg&&I.done<I.dim){
+      if(tg.actual<tg.target&&tg.proj<tg.target) out.push(["fix","Target",mn+" gross is "+(tg.proj>=tg.target*0.9?"close to":"behind")+" the target", "At this pace the month ends near "+A.pesoK(tg.proj)+" of "+peso(tg.target)+". It needs "+peso(Math.round(tg.need))+" a day for the last "+tg.left+" days: push the top winners and follow up every open booking."]);
+      else out.push(["scale","Target",mn+" gross is on track", "Heading for about "+A.pesoK(tg.proj)+" against a "+peso(tg.target)+" target. Keep the winners running and watch the cost per booking."]);
+    } else if(tg) out.push([tg.actual>=tg.target?"scale":"fix","Target",mn+" target "+(tg.actual>=tg.target?"hit":"missed")+": "+Math.round(tg.actual/tg.target*100)+"%", peso(Math.round(tg.actual))+" of "+peso(tg.target)+". Use this month’s result to set next month’s target."]);
+  }
   if(roasOk){
     var base=Math.max(3, isFinite(M.roas)?M.roas:0);
     rows.filter(function(r){ return r.spend>0&&r.bk>=2&&r.g/r.spend>=base; }).sort(function(a,b){ return b.g-a.g; }).slice(0,3).forEach(function(r){
@@ -257,7 +286,7 @@ function openReport(){
       if(prev){ var pr=R>=0?prev.branches.indexOf(d.branches[R]):-1; if(R>=0&&pr<0) pr=prev.branches.length; P=metrics(snap(prev,pr).C); prevRange=niceRange(prev.range.from,prev.range.to); }
       else { var len=Math.round((A.parse(d.range.to)-A.parse(d.range.from))/864e5)+1, pt=A.addDays(d.range.from,-1); prevRange=niceRange(A.addDays(pt,-(len-1)),pt); }
       var roasOk=!d.client.branchLock&&R<0;
-      var pages=[coverPage(d,M,P), comparePage(d,M,P,prevRange), trendPage(d,cur.C,M)]
+      var pages=[coverPage(d,M,P), comparePage(d,M,P,prevRange), targetFunnelPage(d,cur.C), trendPage(d,cur.C,M)]
         .concat(branchPages(d,cur.C,cur.BB))
         .concat([winnersPage(d,cur.X,roasOk), campaignPage(d,cur.X,roasOk), healthPage(d,cur.C,cur.X), nextSteps(d,cur.C,cur.X,M,P,roasOk)])
         .filter(Boolean);

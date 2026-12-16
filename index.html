@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
-<link rel="stylesheet" href="report.css?v=1">
+<link rel="stylesheet" href="report.css?v=2">
 <script>try{var t=localStorage.getItem("agp_theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <style>
 *{box-sizing:border-box}
@@ -214,6 +214,29 @@ tbody tr:hover .bar>i{filter:brightness(1.12)}
 .note{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:12.5px;margin-bottom:14px;animation:fadeUp .4s both}
 .note.info{background:var(--accent-soft);color:var(--accent)}
 .empty{padding:40px;text-align:center;color:var(--ink3)}
+/* monthly target + funnel */
+.tgt{padding:4px 20px 18px;display:grid;gap:16px}
+.trow .tl{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.trow .tl b{color:var(--ink);font-weight:700}
+.trow .tv{margin:4px 0 8px;font-size:13px;color:var(--ink2)}
+.trow .tv strong{font-family:var(--f-num);font-size:20px;color:var(--ink)}
+.bar.tbar{position:relative;height:12px;border-radius:6px;overflow:visible;min-width:0}
+.bar.tbar>i{border-radius:6px}
+.tbar u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px;opacity:.6}
+.tgt .ts{margin-top:7px;font-size:12px;color:var(--ink3)}
+.tgt .empty,.fun .empty{padding:26px 10px}
+.fun{padding:6px 20px 18px}
+.fstep{display:grid;grid-template-columns:132px minmax(0,1fr) 112px;align-items:center;gap:12px}
+.fstep .fl{font-size:13px;font-weight:600;color:var(--ink2)}
+.fstep .fn{text-align:right}
+.fstep .fn b{display:block;font-family:var(--f-num);font-weight:700;font-size:16px;color:var(--ink)}
+.fstep .fn small{display:block;font-weight:500;font-size:11px;color:var(--ink3)}
+.bar.fbar{height:28px;border-radius:8px;min-width:0}
+.bar.fbar>i{border-radius:8px}
+.fconv{margin:3px 0 3px 144px;font-size:12px;color:var(--ink3)}
+.fconv b{color:var(--ink2)}
+.fsum{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--ink2)}
+@media (max-width:620px){.fstep{grid-template-columns:84px minmax(0,1fr) 84px;gap:8px}.fconv{margin-left:92px}.fstep .fn small{font-size:10px}}
 th.sortable{cursor:pointer;user-select:none}
 th.sortable:hover{color:var(--accent)}
 th.sortable::after{content:"↕";opacity:.35;margin-left:5px;font-size:10px}
@@ -389,6 +412,10 @@ th.sortable.asc,th.sortable.desc{color:var(--accent)}
       <div class="card reveal" style="margin-top:14px;--i:8">
         <div class="card-h"><h3 id="chartTitle">Gross vs ad spend</h3><div class="legend" id="legend"></div></div>
         <div class="chartwrap" id="chart"></div>
+      </div>
+      <div class="grid two" id="tfRow" style="margin-top:14px">
+        <div class="card reveal" id="tgtCard" style="--i:9"><div class="card-h"><h3 id="tgtTitle">Monthly target</h3><span class="hint" id="tgtHint"></span></div><div id="tgt"></div></div>
+        <div class="card reveal" id="funCard" style="--i:9"><div class="card-h"><h3>From message to sale</h3><span class="hint" id="funHint">Bookings count every lead source on Monday</span></div><div id="fun"></div></div>
       </div>
       <div class="grid two" style="margin-top:14px">
         <div class="card reveal" style="--i:9"><div class="card-h"><h3>Sales per branch</h3><span class="hint">Click a branch to filter</span></div><div class="tbl" id="branchRank"></div></div>
@@ -788,6 +815,7 @@ function renderDash(C){
   if(!state.anim) [].forEach.call(document.querySelectorAll("#v-dash .reveal"),function(e){ e.style.animation="none"; });
   else [].forEach.call(document.querySelectorAll("#v-dash .reveal"),function(e){ e.style.animation=""; });
   drawChart(C, state.anim);
+  renderTarget(C); renderFunnel(C);
   // branch ranking
   var BL=brandBranchRows(C).list;
   var max=BL.reduce(function(m,b){return Math.max(m,b.g);},0);
@@ -803,6 +831,82 @@ function renderDash(C){
     $("sideTbl").innerHTML = C.sources.length ? '<table><thead><tr><th>Lead source</th><th>Bookings</th><th></th><th>Gross</th><th>Share</th></tr></thead><tbody>'+C.sources.map(function(o){ return '<tr><td>'+esc(o.name)+'</td><td class="num">'+int(o.bk)+'</td><td><div class="bar" style="min-width:60px"><i data-w="'+(smax?o.bk/smax*100:0)+'" style="background:var(--spend)"></i></div></td><td class="num">'+peso(o.g)+'</td><td class="num">'+(C.T.bk?Math.round(o.bk/C.T.bk*100)+"%":"")+'</td></tr>'; }).join("")+'</tbody></table>' : '<div class="empty">No bookings yet.</div>';
     growBars($("sideTbl"));
   }
+}
+// ---------- monthly target + pacing ----------
+function daysIn(m){ return new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7),0)).getUTCDate(); }
+// targets are per brand and per month: shown when the dates are one month from its 1st (This month / Last month)
+function targetInfo(C){
+  var d=state.data, all=(d.targets||[]).filter(function(t){ return state.brand<0||t.p===state.brand; });
+  if(!all.length||d.client.branchLock) return null;
+  var r=d.range, m=r.from.slice(0,7);
+  if(state.branch>=0) return {off:"Targets are per brand. Choose “All branches” to see the monthly target."};
+  if(r.from.slice(8)!=="01"||r.to.slice(0,7)!==m) return {off:"Pick “This month” or “Last month” to see the monthly target."};
+  var tm=all.filter(function(t){ return t.m===m; });
+  if(!tm.length) return null;
+  var dim=daysIn(m), done=+r.to.slice(8), byP={}, rows=[];
+  C.brands.forEach(function(b){ byP[b.p]=b; });
+  [["g","Gross","peso"],["bk","Bookings","int"],["spend","Ad spend vs budget","peso"]].forEach(function(f){
+    var k=f[0]; if(k==="spend"&&!C.spendOk) return;
+    var tg=0, act=0, n=0;
+    tm.forEach(function(t){ if(!(t[k]>0)) return; n++; tg+=t[k]; var b=byP[t.p]; if(b) act+=b[k]||0; });
+    if(!n) return;
+    var full=done===dim, proj=done?act/done*dim:0, left=dim-done, end=full?act:proj, st;
+    if(k==="spend") st = end<=tg*1.02?["good","Within budget"]:end<=tg*1.1?["warn","A bit over"]:["bad","Over budget"];
+    else if(full) st = act>=tg?["good","Target hit"]:["bad","Missed"];
+    else st = act>=tg?["good","Target hit"]:proj>=tg?["good","On track"]:proj>=tg*0.9?["warn","Close"]:["bad","Behind"];
+    rows.push({k:k,label:f[1],fmt:f[2],target:tg,actual:act,proj:proj,left:left,need:left>0?Math.max(0,tg-act)/left:0,st:st});
+  });
+  if(!rows.length) return null;
+  var nb=d.client.brands.length;
+  return {m:m,dim:dim,done:done,rows:rows,partial:state.brand<0&&nb>1&&tm.length<nb?tm.length:0,of:nb};
+}
+function tfmt(x,v,up){ if(x.fmt==="int") return int(up?Math.ceil(v):Math.round(v)); return peso(Math.round(v)); }
+function tproj(x){ return "about "+(x.fmt==="int"?int(Math.round(x.proj)):pesoK(x.proj)); }
+function renderTarget(C){
+  var d=state.data, I=targetInfo(C), card=$("tgtCard"), row=$("tfRow"), admin=d.client.role==="admin";
+  card.style.display=""; row.style.gridTemplateColumns=""; $("tgtTitle").textContent="Monthly target"; $("tgtHint").textContent="";
+  if(!I){
+    if(admin&&!d.client.branchLock&&state.branch<0){ $("tgt").innerHTML='<div class="tgt"><div class="empty">No target set for '+MONF[+d.range.from.slice(5,7)-1]+' yet. <a href="admin.html#targets">Set targets on the admin page</a>.</div></div>'; return; }
+    card.style.display="none"; row.style.gridTemplateColumns="minmax(0,1fr)"; return;
+  }
+  if(I.off){ $("tgt").innerHTML='<div class="tgt"><div class="empty">'+esc(I.off)+'</div></div>'; return; }
+  var full=I.done===I.dim, should=Math.round(I.done/I.dim*100), last=short(I.m+"-"+pad(I.dim));
+  $("tgtTitle").textContent=MONF[+I.m.slice(5,7)-1]+" target";
+  $("tgtHint").textContent=full?"Full month":"Day "+I.done+" of "+I.dim+" · should be at "+should+"%";
+  $("tgt").innerHTML='<div class="tgt">'+I.rows.map(function(x){
+    var pct=x.target?x.actual/x.target*100:0, budget=x.k==="spend", unit=x.k==="bk"?" bookings":"", s;
+    if(full) s = budget ? (x.actual<=x.target?tfmt(x,x.target-x.actual)+" under budget":tfmt(x,x.actual-x.target)+" over budget")
+                        : (x.actual>=x.target?"Beat the target by "+tfmt(x,x.actual-x.target)+unit:tfmt(x,x.target-x.actual)+unit+" short of the target");
+    else if(budget) s = "Heading for "+tproj(x)+" by "+last+(x.target>x.actual?" · about "+tfmt(x,(x.target-x.actual)/x.left)+" a day left to spend":" · budget already used");
+    else s = (x.actual>=x.target?"Target reached · ":"")+"Heading for "+tproj(x)+unit+" by "+last+(x.actual<x.target?" · needs "+tfmt(x,x.need,true)+unit+" a day for the last "+x.left+" day"+(x.left===1?"":"s"):"");
+    return '<div class="trow"><div class="tl"><b>'+x.label+'</b><span class="pill '+x.st[0]+'">'+x.st[1]+'</span></div>'+
+      '<div class="tv"><strong>'+tfmt(x,x.actual)+'</strong> of '+tfmt(x,x.target)+unit+' · '+Math.round(pct)+'%</div>'+
+      '<div class="bar tbar" role="img" aria-label="'+esc(x.label+": "+Math.round(pct)+"% of the target"+(full?"":", should be at "+should+"%"))+'"><i data-w="'+Math.min(100,pct)+'"'+(budget?' style="background:var(--spend)"':'')+'></i>'+(full?'':'<u style="left:'+should+'%" title="Where it should be by now ('+should+'%)"></u>')+'</div>'+
+      '<div class="ts">'+s+'</div></div>';
+  }).join("")+(I.partial?'<div class="ts">Counts only the brands with a target ('+I.partial+' of '+I.of+').</div>':'')+'</div>';
+  growBars($("tgt"));
+}
+// ---------- funnel: messages -> bookings -> arrived -> paid ----------
+function renderFunnel(C){
+  var T=C.T, S=C.spendOk, top=T.msgs+T.leads, steps=[];
+  var both=T.leads&&T.msgs;
+  if(S&&top>0) steps.push({l:both?"Messages & leads":T.leads?"Leads":"Messages",n:top,c:both?"per message or lead":T.leads?"per lead":"per message",col:"var(--spend)"});
+  steps.push({l:"Bookings",n:T.bk,c:"per booking",v:"booked"});
+  steps.push({l:"Arrived",n:T.ar,c:"per arrived client",v:"showed up"});
+  steps.push({l:"Paid",n:T.pc,c:"per paying client",v:"paid"});
+  $("funHint").textContent = steps.length===4 ? "Bookings count every lead source on Monday" : "From Monday";
+  if(!T.bk&&!top){ $("fun").innerHTML='<div class="fun"><div class="empty">No bookings for these dates yet.</div></div>'; return; }
+  var first=steps[0].n||1, h="";
+  steps.forEach(function(s,i){
+    if(i){ var p=steps[i-1].n; h+='<div class="fconv">↓ <b>'+(p?Math.round(s.n/p*100)+"%":"—")+'</b> '+s.v+'</div>'; }
+    var cost=S&&T.spend>0&&s.n?peso(T.spend/s.n):null;
+    h+='<div class="fstep"><div class="fl">'+s.l+'</div><div class="bar fbar"><i data-w="'+(s.n?Math.max(2,Math.min(100,s.n/first*100)):0)+'"'+(s.col?' style="background:'+s.col+'"':'')+'></i></div><div class="fn"><b>'+int(s.n)+'</b>'+(cost?'<small>'+cost+' '+s.c+'</small>':'')+'</div></div>';
+  });
+  var sum="";
+  if(steps.length===4&&T.pc>0) sum="About 1 in "+Math.max(1,Math.round(top/T.pc))+" "+(both?"messages and leads":T.msgs?"messages":"leads")+" became a paying client.";
+  else if(T.bk>0) sum=Math.round(T.pc/T.bk*100)+"% of bookings became paying clients.";
+  $("fun").innerHTML='<div class="fun">'+h+(sum?'<div class="fsum">'+sum+'</div>':'')+'</div>';
+  growBars($("fun"));
 }
 function growBars(root){ var bars=root.querySelectorAll(".bar>i"); requestAnimationFrame(function(){ requestAnimationFrame(function(){ [].forEach.call(bars,function(b){ b.style.width=b.dataset.w+"%"; }); }); }); }
 $("kpis").addEventListener("click",function(e){ var c=e.target.closest(".kpi"); if(!c) return; var k=c.dataset.k; if(METRICS[k].needSpend && !compute().spendOk) return; state.metric=k; [].forEach.call($("kpis").children,function(x){ var on=x.dataset.k===k; x.classList.toggle("sel",on); x.setAttribute("aria-pressed",on); }); drawChart(compute(),true); });
@@ -1147,11 +1251,11 @@ $("taliCsv").onclick=function(){
 
 var rt; window.addEventListener("resize",function(){ clearTimeout(rt); rt=setTimeout(function(){ moveSeg(); moveNav(); if(state.view==="dash"&&state.data) drawChart(compute(),false); },150); });
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){ moveSeg(); moveNav(); });
-window.AGP={state:state, API:API, compute:compute, taliData:taliData, brandBranchRows:brandBranchRows, crOf:crOf, postId:postId,
+window.AGP={targetInfo:targetInfo, state:state, API:API, compute:compute, taliData:taliData, brandBranchRows:brandBranchRows, crOf:crOf, postId:postId,
   peso:peso, pesoK:pesoK, int:int, esc:esc, nice:nice, short:short, parse:parse, addDays:addDays, title:title, niceMax:niceMax};
 init();
 })();
 </script>
-<script src="report.js?v=1"></script>
+<script src="report.js?v=2"></script>
 </body>
 </html>

@@ -103,3 +103,8 @@
   .rpage:last-child{break-after:auto;page-break-after:auto}
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 }
+
+/* target + funnel page */
+.rpage .rsub{margin:0 0 8px;font-size:15px}
+.rpage .rst{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:11px}
+.rpage .rst.good{background:var(--good-bg);color:var(--good)} .rpage .rst.warn{background:var(--warn-bg);color:var(--warn)} .rpage .rst.bad{background:var(--bad-bg);color:var(--bad)}

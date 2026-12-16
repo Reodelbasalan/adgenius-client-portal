@@ -33,7 +33,9 @@ h2{margin:0 0 4px;font-family:var(--f-display);font-weight:var(--display-w);lett
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 label{display:block;font-weight:600;font-size:12.5px;color:var(--ink2);margin:14px 0 6px}
-input[type=text],input[type=password],input[type=url],select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);transition:border-color .2s,box-shadow .2s}
+input[type=text],input[type=password],input[type=url],input[type=month],select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);transition:border-color .2s,box-shadow .2s}
+.tin{width:100%;min-width:90px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);text-align:right;font:inherit;color:inherit;transition:border-color .2s,box-shadow .2s}
+#tTable td{padding:8px 10px}
 input:hover,select:hover,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);outline:none}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}
 .btn{all:unset;cursor:pointer;background:var(--accent);color:var(--on-accent);padding:11px 18px;border-radius:12px;font-weight:700;display:inline-flex;gap:8px;align-items:center;transition:transform .2s,box-shadow .2s,filter .2s;white-space:nowrap}
@@ -176,8 +178,17 @@ code{background:var(--panel2);border:1px solid var(--line);padding:1px 6px;borde
       <div id="logins" style="margin-top:10px"><div class="muted">Loading…</div></div>
     </div>
 
-    <div class="card" style="--i:4">
-      <h2><span class="step">4</span>Private links <span class="muted" style="font-size:13px;font-weight:500">· older way</span></h2>
+    <div class="card" id="targets" style="--i:4">
+      <h2><span class="step">4</span>Monthly targets</h2>
+      <div class="muted">What each brand should reach in a month. Clients see a target card on their Dashboard when they pick <b>This month</b> or <b>Last month</b>: how far along they are, if they are on track, and what they need per day. Leave a box empty for no target. Logins locked to one branch don't see brand targets. Saved on the same private Monday board.</div>
+      <div class="row" style="align-items:flex-end;margin-top:4px"><div style="flex:0 0 190px;min-width:170px"><label for="tMonth">Month</label><input type="month" id="tMonth"></div><div class="muted" id="tSaved" style="padding-bottom:12px"></div></div>
+      <div id="tTable" style="margin-top:10px"><div class="muted">Loading…</div></div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="tSave">Save targets</button><button class="btn ghost" id="tCopy">Copy last month's targets</button></div>
+      <div class="err" id="tErr"></div>
+    </div>
+
+    <div class="card" style="--i:5">
+      <h2><span class="step">5</span>Private links <span class="muted" style="font-size:13px;font-weight:500">· older way</span></h2>
       <div class="muted">Links made in this browser. To cut a link, copy its ID into <code>PORTAL_REVOKED</code> in Vercel (comma-separated) and redeploy, or give that customer an email login instead.</div>
       <div id="list" style="margin-top:10px"></div>
     </div>
@@ -216,7 +227,7 @@ function login(){
     try{ localStorage.setItem("agp_admin_key",$("key").value.trim()); }catch(e){}
     opts=j; drawForm(); $("adminArea").classList.remove("locked");
     $("keyErr").innerHTML = j.mondayError ? "Monday: "+esc(j.mondayError) : '<span class="ok">Logged in ✓ '+j.pages.length+' brands on Monday · '+j.accounts.length+' Meta ad accounts</span>';
-    $("loadBtn").textContent="Logged in ✓"; loadLogins();
+    $("loadBtn").textContent="Logged in ✓"; loadLogins(); loadTargets();
   }).catch(function(e){ $("keyErr").textContent=e.message; $("loadBtn").textContent="Log in"; }).then(function(){ $("loadBtn").disabled=false; });
 }
 $("loadBtn").onclick=login;
@@ -297,6 +308,44 @@ $("genBtn").onclick=function(){
     save({id:j.config.id,name:j.config.n,brands:j.config.s.map(function(s){return s.p;}),branches:(j.config.b||[]).length,theme:j.config.t||"cocoon",link:link,created:new Date().toISOString(),exp:j.config.x||null});
     toast("Access created for "+j.config.n);
   }).catch(function(e){ $("genErr").textContent=e.message; }).then(function(){ $("genBtn").disabled=false; genLabel(); });
+};
+// ---------- monthly targets (same Monday board) ----------
+var TG={months:{}, shown:false};
+function curMonth(){ var n=new Date(Date.now()+8*3600e3); return n.getUTCFullYear()+"-"+("0"+(n.getUTCMonth()+1)).slice(-2); }
+function prevMonth(m){ var y=+m.slice(0,4), mo=+m.slice(5,7)-1; if(mo<1){ mo=12; y--; } return y+"-"+("0"+mo).slice(-2); }
+function monthName(m){ return new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7)-1,1)).toLocaleDateString("en-PH",{month:"long",year:"numeric",timeZone:"UTC"}); }
+function tPages(){ return ((opts&&opts.pages)||[]).filter(function(p){ return !/choose source/i.test(p); }); }
+function numTxt(v){ return v>0 ? Number(v).toLocaleString("en-PH") : ""; }
+function loadTargets(){
+  if(!$("tMonth").value) $("tMonth").value=curMonth();
+  post({action:"targets"}).then(function(j){
+    TG.months={}; (j.months||[]).forEach(function(x){ TG.months[x.month]=x.brands||{}; }); drawTargets();
+    if(location.hash==="#targets"&&!TG.shown){ TG.shown=true; $("targets").scrollIntoView({behavior:"smooth",block:"start"}); }
+  }).catch(function(e){ $("tTable").innerHTML='<div class="err">'+(/unknown action/i.test(e.message)?"Monthly targets turn on after the Ad-Klaro server update.":"Could not load targets: "+esc(e.message))+'</div>'; });
+}
+function drawTargets(src){
+  var m=$("tMonth").value||curMonth(), have=src||TG.months[m]||{}, pages=tPages().slice();
+  Object.keys(have).forEach(function(p){ if(pages.indexOf(p)<0) pages.push(p); }); // saved brand no longer on Monday still shows
+  if(!src) $("tSaved").textContent = TG.months[m] ? "Showing the saved targets for "+monthName(m)+"." : "No targets saved for "+monthName(m)+" yet.";
+  $("tTable").innerHTML = pages.length ? '<table><thead><tr><th>Brand</th><th style="text-align:right">Gross target (₱)</th><th style="text-align:right">Bookings target</th><th style="text-align:right">Ad budget (₱)</th></tr></thead><tbody>'+pages.map(function(p){ var v=have[p]||{};
+    return '<tr data-p="'+esc(p)+'"><td><b>'+esc(title(p))+'</b></td>'+["g","bk","spend"].map(function(f){ return '<td><input class="tin" data-f="'+f+'" inputmode="decimal" placeholder="—" aria-label="'+esc(title(p))+' '+(f==="g"?"gross target":f==="bk"?"bookings target":"ad budget")+'" value="'+numTxt(v[f])+'"></td>'; }).join("")+'</tr>'; }).join("")+'</tbody></table>' : '<div class="muted">No brands found on Monday.</div>';
+}
+$("tMonth").onchange=function(){ $("tErr").textContent=""; drawTargets(); };
+$("tTable").addEventListener("blur",function(e){ if(!e.target.classList.contains("tin")) return; var n=Number(String(e.target.value).replace(/[^0-9.]/g,"")); e.target.value=n>0?n.toLocaleString("en-PH"):""; },true);
+$("tCopy").onclick=function(){
+  var pm=prevMonth($("tMonth").value||curMonth()), src=TG.months[pm];
+  if(!src){ toast("No targets saved for "+monthName(pm)); return; }
+  drawTargets(src); $("tSaved").textContent="Copied from "+monthName(pm)+". Press Save targets to keep them.";
+};
+$("tSave").onclick=function(){
+  var m=$("tMonth").value; if(!m){ $("tErr").textContent="Pick a month."; return; }
+  var brands={};
+  [].forEach.call(document.querySelectorAll("#tTable tr[data-p]"),function(tr){ var v={};
+    [].forEach.call(tr.querySelectorAll(".tin"),function(i){ var n=Number(String(i.value).replace(/[^0-9.]/g,"")); if(n>0) v[i.dataset.f]=n; });
+    if(Object.keys(v).length) brands[tr.dataset.p]=v; });
+  $("tErr").textContent=""; $("tSave").disabled=true; $("tSave").textContent="Saving…";
+  post({action:"targetsSet",month:m,brands:brands}).then(function(j){ TG.months[j.month]=j.brands||{}; drawTargets(); toast("Targets saved for "+monthName(j.month)); })
+    .catch(function(e){ $("tErr").textContent=e.message; }).then(function(){ $("tSave").disabled=false; $("tSave").textContent="Save targets"; });
 };
 // ---------- customer logins (Monday board) ----------
 var logins=[];

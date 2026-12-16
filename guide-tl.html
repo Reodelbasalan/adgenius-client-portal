@@ -132,6 +132,7 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
   <a href="#admin-page"><i>15</i>Admin page: magbigay ng access</a>
   <a href="#logins"><i>16</i>I-manage ang customer logins</a>
   <a href="#monday"><i>17</i>Rules sa Monday encoding</a>
+  <a href="#targets"><i>18</i>Mag-set ng monthly targets</a>
   <a class="open" href="./">Buksan ang portal →</a>
 </nav>
 
@@ -222,6 +223,18 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
     <li>I-tap ang ibang number card sa itaas para palitan ang pinapakita ng line, halimbawa Bookings.</li>
     <li>Sa ilalim ng chart: <b>Sales per branch</b> (i-tap ang isang branch para doon lang naka-filter lahat) at <b>Where bookings come from</b> (lead sources).</li>
   </ul>
+  <h3>Monthly target</h3>
+  <ul class="dots">
+    <li>Lalabas ito kapag may target na na-set ang AdGenius para sa brand mo at <b>This month</b> o <b>Last month</b> ang pinili mo.</li>
+    <li>Ang bawat bar ay kung gaano ka na kalapit sa target. Ang manipis na linya sa bar ay kung nasaan ka dapat ngayong araw.</li>
+    <li><b>On track</b> = sa ganitong bilis, aabot ka sa target. <b>Close</b> = kulang ng hanggang 10%. <b>Behind</b> = kulang ng higit 10%. Sa ilalim ng bawat bar: saan papunta ang buwan at ilan ang kailangan kada araw.</li>
+    <li>Ang <b>Ad spend vs budget</b> ay nagpapakita kung pasok ang ads sa budget ng buwan.</li>
+  </ul>
+  <h3>From message to sale</h3>
+  <ul class="dots">
+    <li>Messages at leads galing sa ads → bookings → arrived → paid, kasama ang % na umabot sa susunod na step at ang ad spend kada step.</li>
+    <li>Kasama sa bookings ang lahat ng lead source sa Monday (pati walk-in at referral), kaya puwedeng mukhang mataas ang booked %.</li>
+  </ul>
 </section>
 
 <section id="sheet">
@@ -289,6 +302,7 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
     <ul class="dots">
       <li><b>Cover</b>: gross, ad spend, ROAS at bookings.</li>
       <li><b>This period vs last period</b>: kinukumpara sa parehong bilang ng araw bago nito.</li>
+      <li><b>Monthly target and funnel</b>: ang target card (kung naka-set) at messages → bookings → arrived → paid.</li>
       <li><b>Daily sales trend</b>: ang chart, best day at pinakamalakas na araw ng linggo.</li>
       <li><b>Branch scorecard</b>.</li>
     </ul>
@@ -427,6 +441,21 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
     </tbody>
   </table>
   <div class="warn">Tuwing bagong buwan, kailangan ng board na ang pangalan ay <b>&lt;MONTH&gt; SALES &lt;YEAR&gt;</b> sa CALL CENTER TEAM, halimbawa JANUARY SALES 2027. Kapag wala ito, ang records lang sa Clients Sales Board ang lalabas para sa buwan na iyon.</div>
+</section>
+
+<section id="targets">
+  <h2><span class="n">18</span>Mag-set ng monthly targets</h2>
+  <p class="lead">Sa admin page, buksan ang <b>4 Monthly targets</b>. Naka-save ang targets sa private Monday board na <b>AdGenius Client Portal Access</b>, isang row kada buwan.</p>
+  <ol class="steps plain">
+    <li>Piliin ang buwan.</li>
+    <li>I-type ang <b>Gross target</b>, <b>Bookings target</b> at <b>Ad budget</b> ng bawat brand. Iwanang blangko kung walang target.</li>
+    <li>Pindutin ang <span class="k">Save targets</span>. Makikita ito ng client sa Dashboard nila sa loob ng isang minuto.</li>
+  </ol>
+  <ul class="dots">
+    <li>Ang <b>Copy last month's targets</b> ay kinokopya ang numbers ng nakaraang buwan, para ang bago lang ang papalitan mo. Pindutin ang Save pagkatapos.</li>
+    <li>Per brand ang targets. Hindi ito nakikita ng logins na naka-lock sa isang branch.</li>
+    <li>Sa full dashboard na lahat ng brands, ang target card ay nagsu-sum lang ng mga brand na may target.</li>
+  </ul>
 </section>
 
 <footer>AdGenius Client Portal · <a href="./">Buksan ang portal</a> · <a href="#top">Balik sa itaas ↑</a></footer>
