@@ -723,12 +723,12 @@ function compute(){
   var d=state.data, B=state.brand, R=state.branch;
   var spendOk = !d.client.branchLock && R<0 && d.client.brands.some(function(b,i){ return (B<0||B===i) && b.accounts>0; });
   var days={}, list=[];
-  for(var s=d.range.from; s<=d.range.to; s=addDays(s,1)){ days[s]={d:s,g:0,s:0,pr:0,ap:0,bi:0,bk:0,ar:0,pc:0,spend:0,msgs:0,leads:0}; list.push(days[s]); }
+  for(var s=d.range.from; s<=d.range.to; s=addDays(s,1)){ days[s]={d:s,g:0,s:0,pr:0,ap:0,bi:0,bk:0,ar:0,pc:0,pa:0,spend:0,msgs:0,leads:0}; list.push(days[s]); }
   var br={}, brand={};
   d.cells.forEach(function(c){
     if(B>=0&&c.p!==B) return; if(R>=0&&c.br!==R) return;
     var x=days[c.d]; if(!x) return;
-    ["g","s","pr","ap","bi","bk","ar","pc"].forEach(function(k){ x[k]+=c[k]; });
+    ["g","s","pr","ap","bi","bk","ar","pc","pa"].forEach(function(k){ x[k]+=c[k]||0; });
     var b=br[c.br]||(br[c.br]={i:c.br,name:d.branches[c.br],g:0,bk:0,ar:0,pc:0,ng:0,ni:0,days:{},pages:{}});
     b.g+=c.g; b.bk+=c.bk; b.ar+=c.ar; b.pc+=c.pc; b.ng+=(c.ng||0); b.ni+=(c.ni||0); b.days[c.d]=(b.days[c.d]||0)+c.g; b.pages[c.p]=(b.pages[c.p]||0)+c.g;
     var q=brand[c.p]||(brand[c.p]={p:c.p,g:0,bk:0,ar:0,pc:0,spend:0,msgs:0}); q.g+=c.g; q.bk+=c.bk; q.ar+=c.ar; q.pc+=c.pc;
@@ -739,11 +739,11 @@ function compute(){
     if(!spendOk) return; var x=days[r.d]; if(!x) return; x.spend+=r.spend; x.msgs+=r.msgs; x.leads+=r.leads;
   });
   list.forEach(function(x){ x.roas=x.spend>0?x.g/x.spend:0; x.cpb=x.bk&&x.spend?x.spend/x.bk:0; x.aov=x.pc?x.g/x.pc:0; x.cpm=x.msgs&&x.spend?x.spend/x.msgs:0; x.cpa=x.ar&&x.spend?x.spend/x.ar:0; });
-  var T={g:0,s:0,pr:0,ap:0,bi:0,bk:0,ar:0,pc:0,spend:0,msgs:0,leads:0};
+  var T={g:0,s:0,pr:0,ap:0,bi:0,bk:0,ar:0,pc:0,pa:0,spend:0,msgs:0,leads:0};
   list.forEach(function(x){ Object.keys(T).forEach(function(k){ T[k]+=x[k]; }); });
   var src={};
   d.sources.forEach(function(o){ if(B>=0&&o.p!==B) return; if(R>=0&&o.br!==R) return; var z=src[o.name]||(src[o.name]={name:o.name,g:0,bk:0}); z.g+=o.g; z.bk+=o.bk; });
-  return { days:list, byDay:days, T:T, spendOk:spendOk,
+  return { days:list, byDay:days, T:T, spendOk:spendOk, hasPa:d.cells.some(function(c){ return c.pa!==undefined; }),
     branches:Object.keys(br).map(function(k){return br[k];}).sort(function(a,b){return b.g-a.g;}),
     brands:Object.keys(brand).map(function(k){return brand[k];}).sort(function(a,b){return b.g-a.g;}),
     sources:Object.keys(src).map(function(k){return src[k];}).sort(function(a,b){return b.bk-a.bk;}) };
@@ -893,8 +893,9 @@ function renderFunnel(C){
   if(S&&top>0) steps.push({l:both?"Messages & leads":T.leads?"Leads":"Messages",n:top,c:both?"per message or lead":T.leads?"per lead":"per message",col:"var(--spend)"});
   steps.push({l:"Bookings",n:T.bk,c:"per booking",v:"booked"});
   steps.push({l:"Arrived",n:T.ar,c:"per arrived client",v:"showed up"});
-  steps.push({l:"Paid",n:T.pc,c:"per paying client",v:"paid"});
-  $("funHint").textContent = steps.length===4 ? "Bookings count every lead source on Monday" : "From Monday";
+  if(C.hasPa) steps.push({l:"Paid",n:T.pa,c:"per paying client",v:"paid"});
+  var ads=steps[0].l!=="Bookings";
+  $("funHint").textContent = ads ? "Bookings count every lead source on Monday" : "From Monday";
   if(!T.bk&&!top){ $("fun").innerHTML='<div class="fun"><div class="empty">No bookings for these dates yet.</div></div>'; return; }
   var first=steps[0].n||1, h="";
   steps.forEach(function(s,i){
@@ -903,8 +904,10 @@ function renderFunnel(C){
     h+='<div class="fstep"><div class="fl">'+s.l+'</div><div class="bar fbar"><i data-w="'+(s.n?Math.max(2,Math.min(100,s.n/first*100)):0)+'"'+(s.col?' style="background:'+s.col+'"':'')+'></i></div><div class="fn"><b>'+int(s.n)+'</b>'+(cost?'<small>'+cost+' '+s.c+'</small>':'')+'</div></div>';
   });
   var sum="";
-  if(steps.length===4&&T.pc>0) sum="About 1 in "+Math.max(1,Math.round(top/T.pc))+" "+(both?"messages and leads":T.msgs?"messages":"leads")+" became a paying client.";
-  else if(T.bk>0) sum=Math.round(T.pc/T.bk*100)+"% of bookings became paying clients.";
+  var won=C.hasPa?T.pa:T.bk, wonTxt=C.hasPa?"a paying client":"a booking";
+  if(ads&&won>0) sum="About 1 in "+Math.max(1,Math.round(top/won))+" "+(both?"messages and leads":T.msgs?"messages":"leads")+" became "+wonTxt+".";
+  else if(C.hasPa&&T.bk>0) sum=Math.round(T.pa/T.bk*100)+"% of bookings arrived and paid.";
+  if(C.hasPa&&T.pc>T.pa) sum+=(sum?" ":"")+int(T.pc-T.pa)+" more booking"+(T.pc-T.pa===1?" has":"s have")+" a payment but no Arrived status yet.";
   $("fun").innerHTML='<div class="fun">'+h+(sum?'<div class="fsum">'+sum+'</div>':'')+'</div>';
   growBars($("fun"));
 }
@@ -1256,6 +1259,6 @@ window.AGP={targetInfo:targetInfo, state:state, API:API, compute:compute, taliDa
 init();
 })();
 </script>
-<script src="report.js?v=2"></script>
+<script src="report.js?v=3"></script>
 </body>
 </html>
