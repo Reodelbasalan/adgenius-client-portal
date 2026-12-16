@@ -101,6 +101,9 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
 .lang a.on{background:var(--accent);color:var(--on-accent)}
 .hlang{float:right;color:var(--hero-ink);font-size:13px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px}
 @media (max-width:900px){.hlang{float:none;display:inline-block;margin-bottom:12px}}
+.vid{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;background:#000;border:1px solid var(--line);box-shadow:0 10px 30px rgba(60,30,20,.10)}
+.toc a.open{color:var(--on-accent)}
+.toc a.open:hover{background:var(--accent2);color:var(--on-accent)}
 </style>
 </head>
 <body>
@@ -109,6 +112,7 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
   <a class="brand" href="./"><img src="adgenius-logo.png" alt=""><div><b>Client Portal guide</b><span>by AdGenius</span></div></a>
   <div class="lang"><a href="guide.html">English</a><a class="on" href="guide-tl.html">Taglish</a></div>
   <h4>Para sa clients</h4>
+  <a href="#video"><i>▶</i>Panoorin ang video</a>
   <a href="#login"><i>1</i>Mag-log in</a>
   <a href="#tour"><i>2</i>Tour ng Dashboard</a>
   <a href="#dates"><i>3</i>Pumili ng dates</a>
@@ -141,6 +145,13 @@ footer{margin-top:40px;color:var(--ink3);font-size:13px;text-align:center}
     <a href="#report"><b>Para sa meetings</b>Mag-download ng PDF report</a>
   </div>
 </header>
+
+<section id="video">
+  <h2><span class="n">▶</span>Panoorin ang 2-minute video</h2>
+  <p class="lead">Pinakamabilis na paraan para matutunan ang portal: mag-log in, basahin ang dashboard, i-check ang branches at hanapin ang winning ads mo.</p>
+  <video class="vid" controls playsinline preload="metadata" poster="media/how-to-use.jpg"><source src="media/how-to-use.mp4" type="video/mp4"></video>
+  <p class="lead" style="margin:14px 0 0">Mas gusto mong magbasa? Nasa ibaba ang bawat step, may pictures.</p>
+</section>
 
 <div class="part"><span>Part 1 · Para sa clients</span><hr></div>
 
